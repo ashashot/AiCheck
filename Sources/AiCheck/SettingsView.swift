@@ -37,8 +37,8 @@ private struct AccessSection: View {
                 Button("Allow…") { SelectionBridge.requestAccess() }
                     .buttonStyle(.glassProminent)
             } label: {
-                Label("Accessibility access needed", systemImage: "exclamationmark.triangle.fill")
-                Text("AiCheck needs it to read and replace the text you select. Turn on AiCheck in System Settings → Privacy & Security → Accessibility.")
+                Label("Permission needed", systemImage: "exclamationmark.triangle.fill")
+                Text("AiCheck needs it to read and replace the text you select. Turn on AiCheck in System Settings → Privacy & Security → \(SelectionBridge.accessSectionName).")
             }
         }
     }

@@ -21,7 +21,8 @@ scripts/build-app.sh      # builds build/AiCheck.app
 open build/AiCheck.app
 ```
 
-On first launch allow AiCheck in System Settings → Privacy & Security → Accessibility.
+On first launch allow AiCheck in System Settings → Privacy & Security → System & App Protection Override
+(called Accessibility before macOS 27.3).
 It needs this to press ⌘C and ⌘V for you.
 
 ## Test

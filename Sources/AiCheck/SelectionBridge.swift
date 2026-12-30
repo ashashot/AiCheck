@@ -12,7 +12,13 @@ final class SelectionBridge {
 
     static var isTrusted: Bool { AXIsProcessTrusted() }
 
-    /// Shows the system prompt that leads to Privacy & Security → Accessibility.
+    /// The section of Privacy & Security that holds the permission. macOS 27.3 moved it out of
+    /// Accessibility, which now lists only assistive apps such as screen readers.
+    static var accessSectionName: String {
+        if #available(macOS 27.3, *) { "System & App Protection Override" } else { "Accessibility" }
+    }
+
+    /// Shows the system prompt, which also puts AiCheck among the recent requests in that section.
     static func requestAccess() {
         // The constant is a mutable C global, which Swift 6 doesn't let through.
         AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
