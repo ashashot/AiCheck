@@ -1,0 +1,10 @@
+.DS_Store
+.build/
+.swiftpm/
+*.xcodeproj/xcuserdata/
+build/
+dist/
+.worktrees/
+.ashterm/
+.env
+.env.*
