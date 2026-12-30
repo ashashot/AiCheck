@@ -1,0 +1,57 @@
+import AiCheckCore
+import Foundation
+import Observation
+
+enum Provider: String, CaseIterable, Identifiable {
+    case claude, ollama
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .claude: "Claude"
+        case .ollama: "Ollama"
+        }
+    }
+}
+
+/// The user's choices, kept in UserDefaults.
+@Observable
+final class AppSettings {
+    var provider: Provider { didSet { defaults.set(provider.rawValue, forKey: "provider") } }
+    var claudeModel: ClaudeEngine.Model { didSet { defaults.set(claudeModel.rawValue, forKey: "claudeModel") } }
+    /// Empty until the user has chosen one.
+    var ollamaModel: String { didSet { defaults.set(ollamaModel, forKey: "ollamaModel") } }
+    var preset: Preset { didSet { defaults.set(preset.rawValue, forKey: "preset") } }
+    var showsPopup: Bool { didSet { defaults.set(showsPopup, forKey: "showsPopup") } }
+    var shortcut: Shortcut {
+        didSet { defaults.set(try? JSONEncoder().encode(shortcut), forKey: "shortcut") }
+    }
+
+    @ObservationIgnored private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        provider = defaults.string(forKey: "provider").flatMap(Provider.init) ?? .claude
+        claudeModel = defaults.string(forKey: "claudeModel").flatMap(ClaudeEngine.Model.init) ?? .haiku
+        ollamaModel = defaults.string(forKey: "ollamaModel") ?? ""
+        preset = defaults.string(forKey: "preset").flatMap(Preset.init) ?? .fix
+        showsPopup = defaults.bool(forKey: "showsPopup")
+        shortcut = defaults.data(forKey: "shortcut")
+            .flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) } ?? .standard
+    }
+
+    var modelName: String {
+        switch provider {
+        case .claude: "Claude \(claudeModel.rawValue.capitalized)"
+        case .ollama: ollamaModel.isEmpty ? "Ollama" : ollamaModel
+        }
+    }
+
+    func run(_ correction: Correction) async throws -> String {
+        switch provider {
+        case .claude: try await correction.run(with: ClaudeEngine(model: claudeModel))
+        case .ollama: try await correction.run(with: OllamaEngine(model: ollamaModel))
+        }
+    }
+}
