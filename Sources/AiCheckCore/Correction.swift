@@ -35,7 +35,9 @@ public struct Correction: Sendable {
         - Write in the language of the text. Never translate; keep mixed languages mixed.
         - Keep line breaks, lists, Markdown, emoji, links, names, numbers and code as they are.
         - Reply with the edited text only: no tags, quotes, explanations or notes.
-        - If nothing needs changing, reply with the text unchanged.
+        - \(preset.rewrites
+            ? "A text that already has no errors still needs the new tone: never return it unchanged."
+            : "If nothing needs changing, reply with the text unchanged.")
         """
     }
 
@@ -44,8 +46,9 @@ public struct Correction: Sendable {
         if let rejected {
             message += """
             \n\n<rejected>\n\(rejected.trimmingCharacters(in: .whitespacesAndNewlines))\n</rejected>
-            The user rejected the version above and wants another one. Re-check the text and reply with a \
-            different version that still follows the task.
+            The user rejected the version above and wants another one. \(preset.rewrites
+                ? "Reply with a clearly different version: other wording and sentence structure, same task and rules."
+                : "Re-check the text for errors that were missed or corrected wrongly.")
             """
         }
         return message

@@ -31,22 +31,31 @@ public enum Preset: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Whether the wording itself should change, not only the errors.
+    var rewrites: Bool { self != .fix }
+
     var task: String {
         switch self {
         case .fix:
             """
-            Correct spelling, grammar, punctuation, capitalization and typos. \
+            Correct spelling, grammar, punctuation and typos, and start every sentence with a capital letter. \
             Change nothing else: keep the author's words, word order, tone and style wherever they are not wrong.
             """
         case .friendly:
             """
-            Correct all errors and rewrite the text in a warm, friendly, natural tone, the way one would write \
-            to a colleague one likes. Keep the meaning and roughly the same length. Add no new facts, greetings or emoji.
+            Rewrite the text so it sounds like a warm, lively message to a friend or a colleague one likes. \
+            Correct all errors, but don't stop there: rephrase the sentences with natural, conversational wording, \
+            so the reader notices the friendlier tone at once, even when the original has no errors. \
+            Keep every fact, the point of view and who is addressed. Invent no facts, and add no greeting or \
+            sign-off that isn't there, and no emoji. Stay close to the original length.
             """
         case .professional:
             """
-            Correct all errors and rewrite the text in a clear, polite, professional tone suitable for business \
-            correspondence. Keep the meaning and roughly the same length. Add no new facts, greetings or signatures.
+            Rewrite the text so it reads like polished business correspondence: clear, polite and confident. \
+            Correct all errors, but don't stop there: replace colloquial wording and restructure the sentences, \
+            so the reader notices the professional tone at once, even when the original has no errors. \
+            Keep every fact, the point of view and who is addressed. Invent no facts, and add no greeting or \
+            sign-off that isn't there. Avoid bureaucratic clichés. Stay close to the original length.
             """
         }
     }

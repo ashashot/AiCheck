@@ -21,8 +21,7 @@ struct Shortcut: Codable, Equatable {
     /// A global shortcut hides the same keys from every app, so ⌘C would disable copying, also for
     /// AiCheck itself. Two modifiers keep clear of those commands.
     var isAllowed: Bool {
-        let held = [NSEvent.ModifierFlags.control, .option, .shift, .command].filter(modifiers.contains)
-        return held.count >= 2 && held != [.shift, .command]
+        [NSEvent.ModifierFlags.control, .option, .shift, .command].filter(modifiers.contains).count >= 2
     }
 
     var modifiers: NSEvent.ModifierFlags { .init(rawValue: modifierBits) }

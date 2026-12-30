@@ -183,6 +183,17 @@ private struct PopupContent: View {
             }
         case .ready(let text):
             PopupText(text: text).textSelection(.enabled)
+                .safeAreaInset(edge: .bottom) {
+                    // Otherwise an unchanged text looks as if nothing had happened.
+                    if text == original {
+                        Label("No errors found. The text is unchanged.", systemImage: "checkmark.circle")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 18)
+                            .padding(.bottom, 12)
+                    }
+                }
         case .failed(let message):
             ContentUnavailableView {
                 Label("Couldn't correct the text", systemImage: "exclamationmark.triangle")

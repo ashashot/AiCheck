@@ -41,6 +41,20 @@ struct LiveTests {
         #expect(lines.count == 5 && lines[1].hasPrefix("- ") && lines[2].hasPrefix("- ") && lines[3].isEmpty)
     }
 
+    /// Compares the words, so a new capital letter or comma doesn't pass for a new tone.
+    @Test(arguments: [Preset.friendly, .professional], [
+        "Сегодня вечером этот функционал тоже будет реализован.",
+        "Скинь отчёт до пятницы, а то мы не успеем.",
+        "We will fix this bug tomorrow, sorry for the delay.",
+    ])
+    func toneChangesEvenWithoutErrors(preset: Preset, text: String) async throws {
+        let words = { (text: String) in
+            Set(text.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init))
+        }
+        let original = words(text), result = words(try await correct(text, preset))
+        #expect(original.intersection(result).count * 10 <= original.union(result).count * 8)
+    }
+
     @Test func regeneratesAnotherVersion() async throws {
         let text = "пришли мне отчот сегодня а то начальник ругаеться"
         let first = try await correct(text, .professional)
