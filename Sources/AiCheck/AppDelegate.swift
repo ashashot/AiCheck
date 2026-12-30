@@ -9,7 +9,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let shortcut = GlobalShortcut()
     private var statusItem: NSStatusItem?
     private var settingsWindow: NSWindow?
-    private lazy var controller = CorrectionController(settings: settings) { [weak self] in self?.openSettings() }
+    private lazy var layoutMonitor = LayoutMonitor(settings: settings)
+    private lazy var controller = CorrectionController(
+        settings: settings, layoutMonitor: layoutMonitor
+    ) { [weak self] in self?.openSettings() }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = makeMainMenu()
@@ -23,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         shortcut.action = { [weak self] in self?.controller.shortcutPressed() }
         keepShortcutRegistered()
+        keepLayoutMonitorUpdated()
         if !SelectionBridge.isTrusted { openSettings() }
         if !settings.hasProvider { Task { await suggestProvider() } }
     }
@@ -46,6 +50,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } onChange: { [weak self] in
             // Called just before the change, so wait until it has been made.
             Task { @MainActor in self?.keepShortcutRegistered() }
+        }
+    }
+
+    private func keepLayoutMonitorUpdated() {
+        withObservationTracking {
+            _ = settings.layoutHelp
+            layoutMonitor.update()
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.keepLayoutMonitorUpdated() }
         }
     }
 
@@ -96,7 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             glass.contentView = NSHostingView(rootView: SettingsView(settings: settings, models: models, shortcut: shortcut))
             let window = NSWindow(
                 // Tall enough to show every section at once, where the screen allows it.
-                contentRect: NSRect(x: 0, y: 0, width: 520, height: min(980, (NSScreen.main?.visibleFrame.height ?? 800) - 40)),
+                contentRect: NSRect(x: 0, y: 0, width: 520, height: min(1120, (NSScreen.main?.visibleFrame.height ?? 800) - 40)),
                 styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                 backing: .buffered, defer: false
             )

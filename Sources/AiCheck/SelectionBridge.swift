@@ -8,7 +8,7 @@ final class SelectionBridge {
     /// True while the clipboard is borrowed; a second operation would lose the user's contents.
     private(set) var isBusy = false
 
-    /// Marks the key presses made here, so `EditMonitor` can tell them from the user's.
+    /// Marks the key presses AiCheck makes, so its monitors can tell them from the user's.
     static let eventMark: Int64 = 0x4149_434B // "AICK"
 
     private let pasteboard = NSPasteboard.general
@@ -121,7 +121,7 @@ final class SelectionBridge {
 
     /// Keys still held from the shortcut would turn ⌘C into another command.
     /// Asks about each key: the combined modifier flags also remember the ⌘ of our own events.
-    private func waitForModifierRelease() async {
+    func waitForModifierRelease() async {
         let modifiers = [
             kVK_Command, kVK_RightCommand, kVK_Control, kVK_RightControl,
             kVK_Option, kVK_RightOption, kVK_Shift, kVK_RightShift,

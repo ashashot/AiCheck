@@ -19,6 +19,11 @@
 The app has no background services of its own that need starting. With Gemma chosen it runs the bundled
 `llama-server` while needed and stops it itself. Ollama, when used, is a separate app.
 
+## How a wrong layout is noticed
+
+`LayoutMonitor` (event tap) → `LayoutTracker` in the core, with layouts from `InputSources` and the macOS
+dictionaries → a sound, or the word retyped and the layout switched.
+
 ## How a correction flows
 
 `GlobalShortcut` → `CorrectionController` → `SelectionBridge.copySelection()` → `AppSettings.run()`, which picks

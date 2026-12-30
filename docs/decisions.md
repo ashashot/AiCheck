@@ -68,3 +68,18 @@ template and memory handling would be ours to maintain; MLX — needs Xcode for 
 
 ## 10. Apple silicon only (2026-12-30)
 **Why:** ONNX Runtime no longer ships Intel builds for macOS, and local models would be too slow there.
+
+## 11. Wrong keyboard layout: signal early, fix at the end of a word (2026-12-30)
+`LayoutMonitor` reads key presses through an event tap. `LayoutTracker` keeps the keys of the current word and asks
+the macOS dictionaries whether they make a word in the active layout or only in another one. Short words ("z", "vs")
+wait for the next word to decide. Off by default, because it has to watch typing.
+**Why at the end of a word:** a whole word can be looked up, so fixes are rarely wrong: 96% of 3000 Russian words
+typed in the English layout were recognized; false fixes: 8 of 3000 rare English words, 8 of 4797 words from source
+code (the common ones are listed as exceptions). The sound may come after four letters, where a mistake costs nothing.
+**Why an event tap that may change events:** the fix goes in front of the space being typed, so fast typing can't
+get mixed up with it.
+**Terminals only get the sound:** a changed command or a password at a prompt could do harm. The user can edit the list.
+**Privacy:** the word is in memory only, except for words whose fix the user undid, which are saved as exceptions.
+Passwords in secure fields never reach the app.
+**Alternatives:** a language model — too slow for every key press; own letter statistics — data to ship for each
+language, while the system dictionaries cover every language macOS checks.

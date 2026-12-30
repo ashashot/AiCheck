@@ -31,6 +31,21 @@ enum FixEngine: String, CaseIterable, Identifiable {
     }
 }
 
+/// What to do about a word typed in the wrong keyboard layout.
+enum LayoutHelp: String, CaseIterable, Identifiable {
+    case off, signal, fix
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .off: "Do nothing"
+        case .signal: "Play a sound"
+        case .fix: "Fix it automatically"
+        }
+    }
+}
+
 /// The user's choices, kept in UserDefaults.
 @Observable
 final class AppSettings {
@@ -44,6 +59,19 @@ final class AppSettings {
     var shortcut: Shortcut {
         didSet { defaults.set(try? JSONEncoder().encode(shortcut), forKey: "shortcut") }
     }
+
+    /// Off until the user asks for it, because it has to watch typing.
+    var layoutHelp: LayoutHelp { didSet { defaults.set(layoutHelp.rawValue, forKey: "layoutHelp") } }
+    /// Bundle IDs of apps where a wrong layout is never fixed, only signaled.
+    var signalOnlyApps: [String] { didSet { defaults.set(signalOnlyApps, forKey: "signalOnlyApps") } }
+    /// Words whose fix the user took back.
+    var layoutExceptions: Set<String> { didSet { defaults.set(layoutExceptions.sorted(), forKey: "layoutExceptions") } }
+
+    /// A changed command or password in a terminal can do harm.
+    private static let terminals = [
+        "com.apple.Terminal", "com.googlecode.iterm2", "com.mitchellh.ghostty", "net.kovidgoyal.kitty", "org.alacritty",
+        "com.github.wez.wezterm", "dev.warp.Warp-Stable", "com.termius-dmg.mac", "com.mbx.ashterm",
+    ]
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let gemma = GemmaEngine(
@@ -64,6 +92,9 @@ final class AppSettings {
         ollamaModel = defaults.string(forKey: "ollamaModel") ?? ""
         preset = defaults.string(forKey: "preset").flatMap(Preset.init) ?? .fix
         showsPopup = defaults.bool(forKey: "showsPopup")
+        layoutHelp = defaults.string(forKey: "layoutHelp").flatMap(LayoutHelp.init) ?? .off
+        signalOnlyApps = defaults.stringArray(forKey: "signalOnlyApps") ?? Self.terminals
+        layoutExceptions = Set(defaults.stringArray(forKey: "layoutExceptions") ?? [])
         shortcut = defaults.data(forKey: "shortcut")
             .flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) }
             .flatMap { $0.isAllowed ? $0 : nil } ?? .standard

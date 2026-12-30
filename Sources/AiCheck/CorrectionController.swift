@@ -38,6 +38,7 @@ private struct Replacement {
 /// Shortcut → selection → model → popup or replacement.
 final class CorrectionController {
     private let settings: AppSettings
+    private let layoutMonitor: LayoutMonitor
     private let openSettings: () -> Void
     private let selection = SelectionBridge()
     private let popup = PopupController()
@@ -47,10 +48,11 @@ final class CorrectionController {
     private var lastPress: ContinuousClock.Instant?
     private var lastReplacement: Replacement?
 
-    var canUndo: Bool { lastReplacement != nil }
+    var canUndo: Bool { lastReplacement != nil || layoutMonitor.canRevert }
 
-    init(settings: AppSettings, openSettings: @escaping () -> Void) {
+    init(settings: AppSettings, layoutMonitor: LayoutMonitor, openSettings: @escaping () -> Void) {
         self.settings = settings
+        self.layoutMonitor = layoutMonitor
         self.openSettings = openSettings
     }
 
@@ -76,6 +78,14 @@ final class CorrectionController {
             await started?.value
             popup.close()
             hud.hide()
+
+            if layoutMonitor.canRevert {
+                await selection.waitForModifierRelease()
+                if layoutMonitor.revertLastFix() {
+                    hud.show("Layout fix undone", symbol: "arrow.uturn.backward", for: .seconds(1.5))
+                    return
+                }
+            }
 
             let front = NSWorkspace.shared.frontmostApplication
             guard let last = lastReplacement, last.app?.processIdentifier == front?.processIdentifier else {
@@ -153,6 +163,7 @@ final class CorrectionController {
 
     private func paste(_ text: String, for session: CorrectionSession) async {
         edits.start()
+        layoutMonitor.forgetFix()
         if await selection.replaceSelection(with: text, in: session.app) {
             lastReplacement = Replacement(original: session.original, app: session.app)
         } else {

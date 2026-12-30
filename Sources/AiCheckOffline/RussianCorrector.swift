@@ -33,6 +33,9 @@ public actor RussianCorrector {
         return language == .russian || confidence < 0.9
     }
 
+    /// Work slang that dictionaries don't have, such as "задеплоил".
+    public static func isSlang(_ word: String) -> Bool { Safeguards.isSlang(word) }
+
     private static func isCyrillic(_ scalar: Unicode.Scalar) -> Bool { (0x0400...0x04FF).contains(scalar.value) }
 
     public func correct(_ text: String) throws -> String {

@@ -33,6 +33,11 @@ struct Safeguards {
         }
     }
 
+    static func isSlang(_ word: String) -> Bool {
+        let all = NSRange(location: 0, length: word.utf16.count)
+        return slang.firstMatch(in: word, range: all)?.range == all
+    }
+
     /// The text without the parts that say nothing about its language.
     static func removingLinksAndCode(from text: String) -> String {
         text.replacingOccurrences(of: linksAndCode, with: " ", options: .regularExpression)

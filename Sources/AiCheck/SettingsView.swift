@@ -2,6 +2,7 @@ import AiCheckCore
 import AppKit
 import ServiceManagement
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     let settings: AppSettings
@@ -13,6 +14,7 @@ struct SettingsView: View {
         Form {
             if !isTrusted { AccessSection() }
             GeneralSection(settings: settings, shortcut: shortcut)
+            LayoutSection(settings: settings)
             PresetSection(settings: settings)
             FixSection(settings: settings)
             ModelSection(settings: settings, models: models)
@@ -122,6 +124,77 @@ private struct ShortcutRecorder: View {
         NSEvent.removeMonitor(monitor)
         self.monitor = nil
         shortcut.register(settings.shortcut)
+    }
+}
+
+private struct LayoutSection: View {
+    @Bindable var settings: AppSettings
+    @State private var hasSeveralLayouts = true
+
+    var body: some View {
+        Section("Keyboard layout") {
+            Picker(selection: $settings.layoutHelp) {
+                ForEach(LayoutHelp.allCases) { Text($0.title).tag($0) }
+            } label: {
+                Text("When I type in the wrong layout")
+                Text(details)
+                if !hasSeveralLayouts {
+                    Text("Only one supported layout is on. Add another in System Settings → Keyboard → Input Sources.")
+                        .foregroundStyle(.red)
+                }
+            }
+            if settings.layoutHelp == .fix {
+                LabeledContent {
+                    Menu("\(installedApps.count) apps") {
+                        Section("Choose an app to remove it") {
+                            ForEach(installedApps, id: \.id) { id, name in
+                                Button(name) { settings.signalOnlyApps.removeAll { $0 == id } }
+                            }
+                        }
+                        Button("Add App…", action: addApp)
+                    }
+                    .fixedSize()
+                } label: {
+                    Text("Only play a sound in")
+                    Text("For apps where changed text could do harm, such as terminals.")
+                }
+            }
+            if !settings.layoutExceptions.isEmpty {
+                LabeledContent {
+                    Button("Clear") { settings.layoutExceptions = [] }
+                } label: {
+                    Text("Words never changed")
+                    Text(settings.layoutExceptions.sorted().joined(separator: ", ")).lineLimit(2)
+                }
+            }
+        }
+        .onAppear { hasSeveralLayouts = InputSources.layouts().count > 1 }
+    }
+
+    private var details: String {
+        switch settings.layoutHelp {
+        case .off: "AiCheck can notice that “ghbdtn” should be “привет”. For this it watches the word you are typing."
+        case .signal: "You hear a sound after a few letters. Words are checked on this Mac and never stored."
+        case .fix: "The word is retyped and the layout switched when you press Space. Press \(settings.shortcut.title) twice to undo. Words are checked on this Mac; only those you undo are remembered."
+        }
+    }
+
+    /// The list also holds common terminals this Mac doesn't have.
+    private var installedApps: [(id: String, name: String)] {
+        settings.signalOnlyApps.compactMap { id in
+            NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
+                .map { (id, FileManager.default.displayName(atPath: $0.path)) }
+        }
+    }
+
+    private func addApp() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.application]
+        panel.directoryURL = URL(filePath: "/Applications")
+        guard panel.runModal() == .OK, let id = panel.url.flatMap(Bundle.init)?.bundleIdentifier,
+              !settings.signalOnlyApps.contains(id)
+        else { return }
+        settings.signalOnlyApps.append(id)
     }
 }
 

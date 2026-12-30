@@ -8,6 +8,8 @@ A menu bar app for macOS that corrects the text you select. Select text in any a
 - **Built-in correction:** Fix errors works offline for Russian, nothing to install.
 - **Models for new tones and other languages:** Claude through your subscription, any Ollama model
   on this Mac, or Gemma, which AiCheck downloads itself (3.1 GB, free, offline).
+- **Wrong keyboard layout (optional):** notices "ghbdtn" typed instead of "привет" and plays a sound, or fixes the
+  word and switches the layout as you type.
 - **Undo:** press the shortcut twice quickly to get the original text back.
 
 ## Requirements
@@ -51,6 +53,7 @@ AICHECK_GEMMA=path/to/model.gguf scripts/test.sh --filter Gemma
 
 ## Known limits
 
+- A wrong layout is recognized for languages macOS has a spelling dictionary for, and not for a single short word.
 - The replacement is plain text: bold, links and other formatting inside the selection are lost.
 - Undo uses the app's own ⌘Z. If you typed after the correction, the original goes to the clipboard instead.
 - Password fields and apps that block copying can't be corrected.
