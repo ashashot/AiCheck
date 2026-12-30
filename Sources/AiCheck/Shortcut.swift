@@ -12,10 +12,17 @@ struct Shortcut: Codable, Equatable {
         modifierBits = modifiers.intersection([.control, .option, .shift, .command]).rawValue
     }
 
-    /// Nil when the keys would get in the way of ordinary typing.
+    /// Nil when the shortcut would take over typing or a basic command.
     init?(event: NSEvent) {
         self.init(keyCode: event.keyCode, modifiers: event.modifierFlags)
-        guard !modifiers.isDisjoint(with: [.control, .option, .command]) else { return nil }
+        guard isAllowed else { return nil }
+    }
+
+    /// A global shortcut hides the same keys from every app, so ⌘C would disable copying, also for
+    /// AiCheck itself. Two modifiers keep clear of those commands.
+    var isAllowed: Bool {
+        let held = [NSEvent.ModifierFlags.control, .option, .shift, .command].filter(modifiers.contains)
+        return held.count >= 2 && held != [.shift, .command]
     }
 
     var modifiers: NSEvent.ModifierFlags { .init(rawValue: modifierBits) }

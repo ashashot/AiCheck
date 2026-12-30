@@ -56,6 +56,7 @@ private struct GeneralSection: View {
                 ShortcutRecorder(settings: settings, shortcut: shortcut)
             } label: {
                 Text("Shortcut")
+                Text("Use at least two modifiers, such as ⌃⌥ or ⌥⌘.")
                 if !shortcut.isRegistered {
                     Text("Another app uses this shortcut. Choose a different one.").foregroundStyle(.red)
                 }

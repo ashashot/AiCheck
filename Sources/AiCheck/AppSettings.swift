@@ -38,7 +38,8 @@ final class AppSettings {
         preset = defaults.string(forKey: "preset").flatMap(Preset.init) ?? .fix
         showsPopup = defaults.bool(forKey: "showsPopup")
         shortcut = defaults.data(forKey: "shortcut")
-            .flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) } ?? .standard
+            .flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) }
+            .flatMap { $0.isAllowed ? $0 : nil } ?? .standard
     }
 
     var modelName: String {
