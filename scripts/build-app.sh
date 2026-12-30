@@ -17,6 +17,12 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
 cp "$binary" "$app/Contents/MacOS/AiCheck"
 cp Vendor/onnxruntime.xcframework/macos-arm64/libonnxruntime.1.dylib "$app/Contents/Frameworks/"
+mkdir -p "$app/Contents/Helpers/llama" "$app/Contents/Resources/Licenses"
+cp Vendor/llama/{llama-server,*.dylib} "$app/Contents/Helpers/llama/"
+cp Vendor/llama/LICENSE "$app/Contents/Resources/Licenses/llama.cpp.txt"
+cp Vendor/onnxruntime.xcframework/LICENSE "$app/Contents/Resources/Licenses/ONNX Runtime.txt"
+cp Vendor/onnxruntime.xcframework/ThirdPartyNotices.txt "$app/Contents/Resources/Licenses/ONNX Runtime notices.txt"
+cp Resources/Licenses/* "$app/Contents/Resources/Licenses/"
 cp -R Models "$app/Contents/Resources/Models"
 cp Resources/AppIcon.icns "$app/Contents/Resources/"
 cp Resources/Info.plist "$app/Contents/Info.plist"
@@ -27,7 +33,7 @@ identity="$(security find-identity -v -p codesigning | awk '/Apple Development/ 
 # The hardened runtime loads only libraries signed by the same team, which an ad-hoc signature can't prove.
 options=(--force --sign "${identity:--}")
 [[ -n "$identity" ]] && options+=(--options runtime)
-codesign "${options[@]}" "$app/Contents/Frameworks/"*.dylib
+codesign "${options[@]}" "$app/Contents/Frameworks/"*.dylib "$app/Contents/Helpers/llama/"*
 codesign "${options[@]}" "$app"
 codesign --verify --deep --strict "$app"
 echo "Built $app $VERSION ($BUILD)"

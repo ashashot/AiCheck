@@ -1,4 +1,5 @@
 import Foundation
+import NaturalLanguage
 
 /// A language model that answers one system prompt and one user message.
 public protocol CorrectionEngine: Sendable {
@@ -32,13 +33,23 @@ public struct Correction: Sendable {
         Task: \(preset.task)
 
         Rules:
-        - Write in the language of the text. Never translate; keep mixed languages mixed.
+        - \(languageRule) Never translate; keep mixed languages mixed.
         - Keep line breaks, lists, Markdown, emoji, links, names, numbers and code as they are.
         - Reply with the edited text only: no tags, quotes, explanations or notes.
         - \(preset.rewrites
             ? "A text that already has no errors still needs the new tone: never return it unchanged."
             : "If nothing needs changing, reply with the text unchanged.")
         """
+    }
+
+    /// Small models tend to answer in English unless the language is named.
+    var languageRule: String {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(text)
+        guard let (language, confidence) = recognizer.languageHypotheses(withMaximum: 1).first, confidence > 0.8,
+              let name = Locale(identifier: "en").localizedString(forLanguageCode: language.rawValue)
+        else { return "Write in the language of the text." }
+        return "The text is in \(name). Write in \(name)."
     }
 
     var userMessage: String {
@@ -82,17 +93,27 @@ public enum CorrectionError: LocalizedError, Equatable {
     case claudeSignedOut
     case ollamaNotRunning
     case noModelSelected
+    case gemmaNotDownloaded
     case emptyAnswer
     case answerCutOff
     case timedOut
     case engine(String)
 
+    /// Whether the user can solve it in Settings.
+    public var needsSetup: Bool {
+        switch self {
+        case .claudeNotInstalled, .claudeSignedOut, .ollamaNotRunning, .noModelSelected, .gemmaNotDownloaded: true
+        default: false
+        }
+    }
+
     public var errorDescription: String? {
         switch self {
-        case .claudeNotInstalled: "Claude Code isn't installed. Install it from claude.com/claude-code, then try again."
-        case .claudeSignedOut: "You're signed out of Claude. Sign in from AiCheck Settings."
-        case .ollamaNotRunning: "Ollama isn't running. Open Ollama, then try again."
-        case .noModelSelected: "No Ollama model is selected. Choose one in AiCheck Settings."
+        case .claudeNotInstalled: "Claude Code isn't installed on this Mac. Install it, or choose another AI model in Settings."
+        case .claudeSignedOut: "You're signed out of Claude. Sign in, or choose another AI model in Settings."
+        case .ollamaNotRunning: "Ollama isn't running. Open it, or choose another AI model in Settings."
+        case .noModelSelected: "No Ollama model is selected. Choose one in Settings."
+        case .gemmaNotDownloaded: "This needs an AI model. Download Gemma, or choose Claude or Ollama in Settings."
         case .emptyAnswer: "The model returned an empty answer. Try again or choose another model."
         case .answerCutOff: "The text is too long for this model. Select a shorter part."
         case .timedOut: "The model took too long to answer. Try again or choose a faster model."

@@ -1,6 +1,6 @@
 # Structure
 
-- `Sources/AiCheckCore/` — presets, prompts and engines (Claude, Ollama). No UI; unit-tested.
+- `Sources/AiCheckCore/` — presets, prompts and engines (Claude, Ollama, Gemma). No UI; unit-tested.
 - `Sources/AiCheckOffline/` — built-in correction: two small Russian models run by ONNX Runtime, and the
   safeguards around them. Knows nothing about presets or the UI.
 - `Sources/AiCheck/` — the menu bar app: shortcut, selection, popup, settings.
@@ -16,7 +16,8 @@
 - `Vendor/`, `Models/` — downloaded engines and prepared models, pinned by version (not committed).
 - `build/`, `.build/` — build output (not committed).
 
-The app has no background services of its own. Ollama, when used, is a separate app.
+The app has no background services of its own that need starting. With Gemma chosen it runs the bundled
+`llama-server` while needed and stops it itself. Ollama, when used, is a separate app.
 
 ## How a correction flows
 

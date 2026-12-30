@@ -8,7 +8,7 @@ final class CorrectionSession {
     enum State: Equatable {
         case working
         case ready(String)
-        case failed(String)
+        case failed(String, needsSetup: Bool)
     }
 
     let original: String
@@ -38,7 +38,7 @@ private struct Replacement {
 /// Shortcut → selection → model → popup or replacement.
 final class CorrectionController {
     private let settings: AppSettings
-    private let onMissingAccess: () -> Void
+    private let openSettings: () -> Void
     private let selection = SelectionBridge()
     private let popup = PopupController()
     private let hud = HUD()
@@ -49,9 +49,9 @@ final class CorrectionController {
 
     var canUndo: Bool { lastReplacement != nil }
 
-    init(settings: AppSettings, onMissingAccess: @escaping () -> Void) {
+    init(settings: AppSettings, openSettings: @escaping () -> Void) {
         self.settings = settings
-        self.onMissingAccess = onMissingAccess
+        self.openSettings = openSettings
     }
 
     /// One press corrects the selection, two quick ones undo the last correction.
@@ -95,7 +95,7 @@ final class CorrectionController {
     }
 
     private func correctSelection() {
-        guard SelectionBridge.isTrusted else { return onMissingAccess() }
+        guard SelectionBridge.isTrusted else { return openSettings() }
         guard !selection.isBusy else { return }
         work?.cancel()
         hud.hide()
@@ -145,7 +145,9 @@ final class CorrectionController {
             let result = try await settings.run(correction)
             if !Task.isCancelled { session.state = .ready(result) }
         } catch {
-            if !Task.isCancelled { session.state = .failed(error.localizedDescription) }
+            if !Task.isCancelled { session.state = .failed(
+                error.localizedDescription, needsSetup: (error as? CorrectionError)?.needsSetup ?? false
+            ) }
         }
     }
 
@@ -175,6 +177,10 @@ final class CorrectionController {
                 guard let self, let result = session.result else { return }
                 popup.close()
                 work = Task { await self.paste(result, for: session) }
+            },
+            openSettings: { [weak self] in
+                self?.popup.close()
+                self?.openSettings()
             },
             cancel: { [weak self] in
                 self?.work?.cancel()

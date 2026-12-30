@@ -5,6 +5,7 @@ import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let settings = AppSettings()
+    private let models = ModelAvailability()
     private let shortcut = GlobalShortcut()
     private var statusItem: NSStatusItem?
     private var settingsWindow: NSWindow?
@@ -23,6 +24,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         shortcut.action = { [weak self] in self?.controller.shortcutPressed() }
         keepShortcutRegistered()
         if !SelectionBridge.isTrusted { openSettings() }
+        if !settings.hasProvider { Task { await suggestProvider() } }
+    }
+
+    /// On the first launch, picks a model this Mac already has.
+    private func suggestProvider() async {
+        await models.refresh()
+        guard !settings.hasProvider else { return }
+        settings.provider = models.suggestion
     }
 
     /// Opening the app again from Finder shows Settings, also when the menu bar icon is hidden.
@@ -84,10 +93,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let glass = NSGlassEffectView()
             // Denser than plain glass: Settings is all text and must stay readable over any window.
             glass.tintColor = .windowBackgroundColor.withAlphaComponent(0.5)
-            glass.contentView = NSHostingView(rootView: SettingsView(settings: settings, shortcut: shortcut))
+            glass.contentView = NSHostingView(rootView: SettingsView(settings: settings, models: models, shortcut: shortcut))
             let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 520, height: 660),
-                styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
+                // Tall enough to show every section at once, where the screen allows it.
+                contentRect: NSRect(x: 0, y: 0, width: 520, height: min(980, (NSScreen.main?.visibleFrame.height ?? 800) - 40)),
+                styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                 backing: .buffered, defer: false
             )
             window.title = "AiCheck Settings"
@@ -96,6 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             window.backgroundColor = .clear
             window.contentView = glass
             window.isReleasedWhenClosed = false
+            window.contentMinSize = NSSize(width: 480, height: 400)
             window.center()
             settingsWindow = window
         }

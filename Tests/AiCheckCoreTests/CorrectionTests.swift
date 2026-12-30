@@ -32,6 +32,12 @@ struct CorrectionTests {
         #expect(Correction(text: "a", preset: .fix, rejected: "B").userMessage.contains("<rejected>\nB\n</rejected>"))
     }
 
+    @Test func namesTheLanguageWhenItIsClear() {
+        #expect(Correction(text: "Скинь отчёт до пятницы, а то мы не успеем.", preset: .friendly).languageRule.contains("Russian"))
+        #expect(Correction(text: "We will fix this bug tomorrow.", preset: .friendly).languageRule.contains("English"))
+        #expect(Correction(text: "123", preset: .friendly).languageRule == "Write in the language of the text.")
+    }
+
     @Test func presetsGiveDifferentPrompts() {
         #expect(Set(Preset.allCases.map { Correction(text: "a", preset: $0).systemPrompt }).count == 3)
     }

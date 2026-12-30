@@ -4,7 +4,7 @@ import Foundation
 import Observation
 
 enum Provider: String, CaseIterable, Identifiable {
-    case claude, ollama
+    case claude, ollama, gemma
 
     var id: Self { self }
 
@@ -12,6 +12,7 @@ enum Provider: String, CaseIterable, Identifiable {
         switch self {
         case .claude: "Claude"
         case .ollama: "Ollama"
+        case .gemma: "Gemma"
         }
     }
 }
@@ -45,9 +46,15 @@ final class AppSettings {
     }
 
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let gemma = GemmaEngine(
+        executable: Bundle.main.bundleURL.appending(path: "Contents/Helpers/llama/llama-server")
+    )
     @ObservationIgnored private let builtIn = RussianCorrector(
         folder: Bundle.main.resourceURL!.appending(path: "Models/ru", directoryHint: .isDirectory)
     )
+
+    /// False until the user, or the first launch, has settled on an AI model.
+    var hasProvider: Bool { defaults.string(forKey: "provider") != nil }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -76,6 +83,7 @@ final class AppSettings {
         switch provider {
         case .claude: "Claude \(claudeModel.rawValue.capitalized)"
         case .ollama: ollamaModel.isEmpty ? "Ollama" : ollamaModel
+        case .gemma: "Gemma"
         }
     }
 
@@ -84,6 +92,7 @@ final class AppSettings {
         return switch provider {
         case .claude: try await correction.run(with: ClaudeEngine(model: claudeModel))
         case .ollama: try await correction.run(with: OllamaEngine(model: ollamaModel))
+        case .gemma: try await correction.run(with: gemma)
         }
     }
 }

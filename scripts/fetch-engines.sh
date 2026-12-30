@@ -1,18 +1,37 @@
 #!/bin/bash
-# Downloads the inference engine into Vendor/ and wraps it as an XCFramework for SwiftPM.
+# Downloads the inference engines into Vendor/: llama.cpp for Gemma as a helper program, and ONNX Runtime for
+# the built-in models, wrapped as an XCFramework for SwiftPM.
 # `xcodebuild -create-xcframework` needs the full Xcode, so the wrapper is written by hand.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # From 1.29 on, the official macOS builds report usage to Microsoft by default (see Privacy.md in
 # their repository). 1.28.x has no network code at all. Don't move to a build that has it.
+temp="$(mktemp -d)"
+trap 'rm -rf "$temp"' EXIT
+
+llama_build=b13843
+llama_sha256=58d2fb374ae130a0597737cc085197019a084b42175046d0be08bed4f677fbbf
+if [[ "$(cat Vendor/llama/VERSION 2>/dev/null)" != "$llama_build" ]]; then
+  curl -fsSL -o "$temp/llama.tgz" \
+    "https://github.com/ggml-org/llama.cpp/releases/download/$llama_build/llama-$llama_build-bin-macos-arm64.tar.gz"
+  echo "$llama_sha256  $temp/llama.tgz" | shasum -a 256 -c - >/dev/null
+  tar xzf "$temp/llama.tgz" -C "$temp"
+  rm -rf Vendor/llama
+  mkdir -p Vendor/llama
+  # Only what the server loads, under the names it looks for.
+  cp -L "$temp/llama-$llama_build/"{llama-server,LICENSE} Vendor/llama/
+  cp -L "$temp/llama-$llama_build/"lib{llama-server-impl,llama-common.1,llama.1,mtmd.1}.dylib Vendor/llama/
+  cp -L "$temp/llama-$llama_build/"libggml{,-base,-blas,-cpu,-metal,-rpc}.1.dylib Vendor/llama/
+  echo "$llama_build" > Vendor/llama/VERSION
+  echo "Fetched llama.cpp $llama_build"
+fi
+
 version=1.28.3
 sha256=c436bd9f47dbce6f6311ccc21de97f829b3c862c09d24aa321958cb72f0a1d32
 framework=Vendor/onnxruntime.xcframework
 [[ "$(cat "$framework/VERSION" 2>/dev/null)" == "$version" ]] && exit 0
 
-temp="$(mktemp -d)"
-trap 'rm -rf "$temp"' EXIT
 curl -fsSL -o "$temp/ort.tgz" \
   "https://github.com/microsoft/onnxruntime/releases/download/v$version/onnxruntime-osx-arm64-$version.tgz"
 echo "$sha256  $temp/ort.tgz" | shasum -a 256 -c - >/dev/null

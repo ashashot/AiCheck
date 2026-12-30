@@ -5,6 +5,7 @@ import SwiftUI
 
 struct SettingsView: View {
     let settings: AppSettings
+    let models: ModelAvailability
     let shortcut: GlobalShortcut
     @State private var isTrusted = SelectionBridge.isTrusted
 
@@ -14,7 +15,7 @@ struct SettingsView: View {
             GeneralSection(settings: settings, shortcut: shortcut)
             PresetSection(settings: settings)
             FixSection(settings: settings)
-            ModelSection(settings: settings)
+            ModelSection(settings: settings, models: models)
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
@@ -176,26 +177,78 @@ private struct FixSection: View {
 
 private struct ModelSection: View {
     @Bindable var settings: AppSettings
+    let models: ModelAvailability
 
     var body: some View {
-        Section("AI model") {
-            Picker("Provider", selection: $settings.provider) {
-                ForEach(Provider.allCases) { Text($0.title).tag($0) }
+        Section {
+            Picker("AI model", selection: $settings.provider) {
+                ForEach(Provider.allCases) { provider in
+                    ProviderLabel(provider: provider, models: models).padding(.vertical, 2).tag(provider)
+                }
             }
-            .pickerStyle(.segmented)
+            .pickerStyle(.radioGroup)
+            .labelsHidden()
+            // Something may have been installed or started since Settings was last open.
+            .task { await models.refresh() }
 
             switch settings.provider {
-            case .claude: ClaudeRows(settings: settings)
-            case .ollama: OllamaRows(settings: settings)
+            case .claude: ClaudeRows(settings: settings, models: models)
+            case .ollama: OllamaRows(settings: settings, models: models)
+            case .gemma: GemmaRow(models: models)
             }
+        } header: {
+            Text("AI model")
+        } footer: {
+            Text("Used for the Friendly and Professional presets, for Regenerate, and for languages the built-in correction doesn't know.")
+        }
+    }
+}
+
+private struct ProviderLabel: View {
+    let provider: Provider
+    let models: ModelAvailability
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Text(provider.title)
+                if models.isReady(provider) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                        .accessibilityLabel("Ready")
+                }
+            }
+            Text(details).font(.callout).foregroundStyle(.secondary)
+        }
+    }
+
+    private var details: String {
+        switch provider {
+        case .claude:
+            switch models.claude {
+            case nil: "Checking…"
+            case .signedIn: "Best quality. Uses your Claude subscription."
+            case .signedOut: "Found on this Mac. Sign in to use your subscription."
+            case .notInstalled: "Best quality, but needs Claude Code and a subscription."
+            }
+        case .ollama:
+            switch models.ollamaModels?.count {
+            case nil: "Checking…"
+            case 0: "Not running, or not installed on this Mac."
+            case 1: "Found 1 model on this Mac."
+            case let count?: "Found \(count) models on this Mac."
+            }
+        case .gemma:
+            models.gemma == .ready
+                ? "Runs inside AiCheck, offline."
+                : "Free and offline. One download, nothing else to install."
         }
     }
 }
 
 private struct ClaudeRows: View {
     @Bindable var settings: AppSettings
-    /// Nil while it is being checked.
-    @State private var account: ClaudeAccount?
+    let models: ModelAvailability
     @State private var signIn: Task<Void, Never>?
     @State private var signInError: String?
 
@@ -207,7 +260,6 @@ private struct ClaudeRows: View {
             Text(accountDetails)
             if let signInError { Text(signInError).foregroundStyle(.red) }
         }
-        .task { account = await .current() }
         .onDisappear { signIn?.cancel() }
 
         Picker("Model", selection: $settings.claudeModel) {
@@ -220,23 +272,18 @@ private struct ClaudeRows: View {
             ProgressView().controlSize(.small)
             Button("Cancel") { signIn?.cancel() }
         } else {
-            switch account {
+            switch models.claude {
             case nil: ProgressView().controlSize(.small)
             case .notInstalled: Link("Get Claude Code", destination: URL(string: "https://claude.com/claude-code")!)
             case .signedOut: Button("Sign In…", action: startSignIn)
-            case .signedIn:
-                Label {
-                    Text("Signed in")
-                } icon: {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                }
+            case .signedIn: Text("Signed in")
             }
         }
     }
 
     private var accountDetails: String {
         if signIn != nil { return "Finish signing in in your browser." }
-        return switch account {
+        return switch models.claude {
         case nil: "Checking…"
         case .notInstalled: "AiCheck uses your Claude subscription through Claude Code, which isn't installed."
         case .signedOut: "Sign in to use your Claude subscription."
@@ -255,7 +302,7 @@ private struct ClaudeRows: View {
             } catch {
                 signInError = error.localizedDescription
             }
-            account = await .current()
+            await models.refreshClaude()
             signIn = nil
         }
     }
@@ -263,45 +310,77 @@ private struct ClaudeRows: View {
 
 private struct OllamaRows: View {
     @Bindable var settings: AppSettings
-    @State private var models: [OllamaModel] = []
-    @State private var error: String?
+    let models: ModelAvailability
+
+    private var installed: [OllamaModel] { models.ollamaModels ?? [] }
 
     var body: some View {
         LabeledContent {
             HStack(spacing: 8) {
                 Picker("Model", selection: $settings.ollamaModel) {
                     // Keeps a saved model visible while Ollama is off or after the model was removed.
-                    if !models.contains(where: { $0.name == settings.ollamaModel }) {
+                    if !installed.contains(where: { $0.name == settings.ollamaModel }) {
                         Text(settings.ollamaModel.isEmpty ? "Choose a model" : settings.ollamaModel).tag(settings.ollamaModel)
                     }
-                    ForEach(models) { model in
+                    ForEach(installed) { model in
                         Text("\(model.name) (\(model.size.formatted(.byteCount(style: .file))))").tag(model.name)
                     }
                 }
                 .labelsHidden()
                 .frame(maxWidth: 250, alignment: .trailing)
-                Button("Refresh", systemImage: "arrow.clockwise") { Task { await load() } }
+                Button("Refresh", systemImage: "arrow.clockwise") { Task { await models.refreshOllama() } }
                     .labelStyle(.iconOnly)
                     .help("Refresh the list of models")
             }
         } label: {
             Text("Model")
-            if let error {
+            if let error = models.ollamaError {
                 Text(error).foregroundStyle(.red)
             } else {
                 Text("Runs on this Mac. Your text stays on it.")
             }
         }
-        .task { await load() }
+    }
+}
+
+private struct GemmaRow: View {
+    let models: ModelAvailability
+    @State private var confirmsRemoval = false
+
+    private static let size = GemmaModel.size.formatted(.byteCount(style: .file))
+
+    var body: some View {
+        LabeledContent {
+            switch models.gemma {
+            case .notDownloaded:
+                Button("Download \(Self.size)", action: models.downloadGemma).buttonStyle(.glassProminent)
+            case .downloading(let fraction):
+                ProgressView(value: fraction).frame(width: 120).accessibilityLabel("Download progress")
+                Text(fraction, format: .percent.precision(.fractionLength(0))).monospacedDigit()
+                Button("Cancel", action: models.cancelDownload)
+            case .checking:
+                ProgressView().controlSize(.small)
+            case .ready:
+                Button("Remove…") { confirmsRemoval = true }
+            }
+        } label: {
+            Text("Gemma 4 E2B")
+            Text(details)
+            if let error = models.gemmaError { Text(error).foregroundStyle(.red) }
+        }
+        .confirmationDialog("Remove Gemma from this Mac?", isPresented: $confirmsRemoval) {
+            Button("Remove", role: .destructive, action: models.removeGemma)
+        } message: {
+            Text("This frees \(Self.size). You can download it again at any time.")
+        }
     }
 
-    private func load() async {
-        do {
-            models = try await OllamaEngine.installedModels()
-            error = models.isEmpty ? "No models installed. Get one with: ollama pull qwen3.5:4b" : nil
-        } catch is CancellationError {
-        } catch {
-            self.error = error.localizedDescription
+    private var details: String {
+        switch models.gemma {
+        case .notDownloaded: "Uses about 3.5 GB of memory while it works. Your text stays on this Mac."
+        case .downloading: "You can close Settings. The download continues."
+        case .checking: "Checking the download…"
+        case .ready: "Downloaded. Your text stays on this Mac."
         }
     }
 }

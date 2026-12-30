@@ -54,3 +54,17 @@ quotes, symbols or known slang. When a word gets broken, add its stem to `Safegu
 network code; `fetch-engines.sh` refuses a build that does.
 **Alternatives:** the `ORT_DISABLE_TELEMETRY` variable — one mistake away from breaking the offline promise;
 building without telemetry ourselves — needs CMake and a long build; Core ML — another conversion to maintain.
+
+## 9. Gemma as the model that needs nothing installed (2026-12-30)
+For new tones the user chooses Claude, Ollama or Gemma 4 E2B; Settings shows which of them this Mac already has,
+and the first launch picks one that is ready. Gemma is downloaded on request (3.1 GB, pinned revision and
+checksum) into Application Support and run by the llama.cpp server inside the app bundle.
+**Why:** one click, offline, no account, and the app itself stays small. Among the small models tested it was the
+only one with good Russian and usable tones. A separate process keeps its 3.5 GB out of the app and gives them
+back when it stops: after 5 idle minutes, or when the app ends in any way.
+**Alternatives:** bundling the model — a 3.5 GB app and every update as large; llama.cpp as a library — the chat
+template and memory handling would be ours to maintain; MLX — needs Xcode for its Metal shaders.
+**Security:** the server listens on 127.0.0.1 only, on a random port, with a random key, web page off, `--offline`.
+
+## 10. Apple silicon only (2026-12-30)
+**Why:** ONNX Runtime no longer ships Intel builds for macOS, and local models would be too slow there.

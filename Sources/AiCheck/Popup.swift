@@ -7,6 +7,7 @@ struct PopupActions {
     let changePreset: (Preset) -> Void
     let copy: () -> Void
     let replace: () -> Void
+    let openSettings: () -> Void
     let cancel: () -> Void
 }
 
@@ -89,7 +90,7 @@ struct PopupView: View {
                         .help("Close without changes (Esc)")
                 }
 
-                PopupContent(original: session.original, state: session.state)
+                PopupContent(original: session.original, state: session.state, openSettings: actions.openSettings)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipShape(.rect(cornerRadius: 22))
                     // The tint keeps the text readable over a busy background.
@@ -178,6 +179,7 @@ private struct ActionBar: View {
 private struct PopupContent: View {
     let original: String
     let state: CorrectionSession.State
+    let openSettings: () -> Void
 
     var body: some View {
         switch state {
@@ -199,13 +201,15 @@ private struct PopupContent: View {
                             .padding(.bottom, 12)
                     }
                 }
-        case .failed(let message):
+        case .failed(let message, let needsSetup):
             ContentUnavailableView {
                 Label("Couldn't correct the text", systemImage: "exclamationmark.triangle")
                     .font(.headline)
                     .foregroundStyle(.primary)
             } description: {
                 Text(message).textSelection(.enabled)
+            } actions: {
+                if needsSetup { Button("Open Settings", action: openSettings) }
             }
         }
     }
