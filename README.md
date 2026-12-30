@@ -1,0 +1,48 @@
+# AiCheck
+
+A menu bar app for macOS that corrects the text you select. Select text in any app, press
+<kbd>⌃⌥F</kbd>, and the selection is replaced with the corrected version.
+
+- **Presets:** Fix errors, Friendly, Professional.
+- **Popup (optional):** review the result, switch the preset, regenerate, copy or replace.
+- **Models:** Claude through your subscription, or any Ollama model installed on this Mac.
+
+## Requirements
+
+- macOS 26 or later.
+- For Claude: [Claude Code](https://claude.com/claude-code), signed in with a Claude subscription
+  (AiCheck Settings has a Sign In button).
+- For Ollama: [Ollama](https://ollama.com) running, with at least one model installed.
+
+## Build and run
+
+```sh
+scripts/build-app.sh      # builds build/AiCheck.app
+open build/AiCheck.app
+```
+
+On first launch allow AiCheck in System Settings → Privacy & Security → Accessibility.
+It needs this to press ⌘C and ⌘V for you.
+
+## Test
+
+```sh
+scripts/test.sh                                          # unit tests
+AICHECK_LIVE=claude scripts/test.sh --filter Live        # asks real models
+AICHECK_LIVE=qwen3.5:4b-mlx scripts/test.sh --filter Live
+```
+
+## Keys in the popup
+
+| Key | Action |
+| --- | --- |
+| Return | Replace the selection |
+| ⌘R | Regenerate |
+| ⇧⌘C | Copy |
+| Esc | Close without changes |
+
+## Known limits
+
+- The replacement is plain text: bold, links and other formatting inside the selection are lost.
+- Password fields and apps that block copying can't be corrected.
+- Small local models miss some errors that Claude catches.
