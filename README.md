@@ -6,6 +6,7 @@ A menu bar app for macOS that corrects the text you select. Select text in any a
 - **Presets:** Fix errors, Friendly, Professional.
 - **Popup (optional):** review the result, switch the preset, regenerate, copy or replace.
 - **Models:** Claude through your subscription, or any Ollama model installed on this Mac.
+- **Undo:** press the shortcut twice quickly to get the original text back.
 
 ## Requirements
 
@@ -45,5 +46,6 @@ AICHECK_LIVE=qwen3.5:4b-mlx scripts/test.sh --filter Live
 ## Known limits
 
 - The replacement is plain text: bold, links and other formatting inside the selection are lost.
+- Undo uses the app's own ⌘Z. If you typed after the correction, the original goes to the clipboard instead.
 - Password fields and apps that block copying can't be corrected.
 - Small local models miss some errors that Claude catches.

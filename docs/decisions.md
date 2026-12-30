@@ -30,3 +30,10 @@ Text surfaces are tinted so they stay readable over any background.
 ## 5. SDK 26 when Xcode is missing (2026-12-30)
 In SDK 27 SwiftUI's `@State` is a macro whose plugin ships only with Xcode. `scripts/env.sh` picks the
 newest SDK 26 when only the Command Line Tools are installed.
+
+## 6. Undo is the shortcut pressed twice, done with ⌘Z (2026-12-30)
+The first press starts a correction at once; a second one within 0.5 s cancels it and undoes the last one.
+**Why:** waiting to see whether a second press comes would delay every correction. ⌘Z restores formatting
+and works wherever paste does.
+**Alternatives:** selecting the inserted text and pasting the original over it — unreliable across apps, and
+loses formatting. It is only the fallback: after further typing the original is put on the clipboard.

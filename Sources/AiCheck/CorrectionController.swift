@@ -29,6 +29,12 @@ final class CorrectionSession {
     }
 }
 
+/// A correction that was put into the user's text and can still be undone.
+private struct Replacement {
+    let original: String
+    let app: NSRunningApplication?
+}
+
 /// Shortcut → selection → model → popup or replacement.
 final class CorrectionController {
     private let settings: AppSettings
@@ -36,14 +42,59 @@ final class CorrectionController {
     private let selection = SelectionBridge()
     private let popup = PopupController()
     private let hud = HUD()
+    private let edits = EditMonitor()
     private var work: Task<Void, Never>?
+    private var lastPress: ContinuousClock.Instant?
+    private var lastReplacement: Replacement?
+
+    var canUndo: Bool { lastReplacement != nil }
 
     init(settings: AppSettings, onMissingAccess: @escaping () -> Void) {
         self.settings = settings
         self.onMissingAccess = onMissingAccess
     }
 
-    func correctSelection() {
+    /// One press corrects the selection, two quick ones undo the last correction.
+    /// The first press starts right away: waiting for a second one would slow down every correction.
+    func shortcutPressed() {
+        let now = ContinuousClock.now
+        if let lastPress, now - lastPress < .milliseconds(500) {
+            self.lastPress = nil
+            undoLastCorrection()
+        } else {
+            lastPress = now
+            correctSelection()
+        }
+    }
+
+    func undoLastCorrection() {
+        let started = work
+        started?.cancel()
+        popup.close()
+        work = Task {
+            // What the first press began may still be holding the clipboard.
+            await started?.value
+            popup.close()
+            hud.hide()
+
+            let front = NSWorkspace.shared.frontmostApplication
+            guard let last = lastReplacement, last.app?.processIdentifier == front?.processIdentifier else {
+                hud.show("Nothing to undo", symbol: "arrow.uturn.backward", for: .seconds(2))
+                return
+            }
+            lastReplacement = nil
+            // After more typing ⌘Z would take back the typing, not the correction.
+            if !edits.hasEdits, await selection.undo(in: last.app) {
+                hud.show("Correction undone", symbol: "arrow.uturn.backward", for: .seconds(1.5))
+            } else {
+                selection.copy(last.original)
+                hud.show("Original copied. Press ⌘V to paste", symbol: "doc.on.clipboard", for: .seconds(3))
+            }
+            edits.stop()
+        }
+    }
+
+    private func correctSelection() {
         guard SelectionBridge.isTrusted else { return onMissingAccess() }
         guard !selection.isBusy else { return }
         work?.cancel()
@@ -52,7 +103,9 @@ final class CorrectionController {
 
         let app = NSWorkspace.shared.frontmostApplication
         work = Task {
-            guard let text = await selection.copySelection() else {
+            let selected = await selection.copySelection()
+            guard !Task.isCancelled else { return }
+            guard let text = selected else {
                 hud.show("Select some text first", symbol: "text.cursor", for: .seconds(2))
                 return
             }
@@ -80,7 +133,7 @@ final class CorrectionController {
         if result == session.original {
             hud.show("Nothing to correct", symbol: "checkmark", for: .seconds(2))
         } else {
-            await paste(result, into: session.app)
+            await paste(result, for: session)
         }
     }
 
@@ -95,8 +148,11 @@ final class CorrectionController {
         }
     }
 
-    private func paste(_ text: String, into app: NSRunningApplication?) async {
-        if await !selection.replaceSelection(with: text, in: app) {
+    private func paste(_ text: String, for session: CorrectionSession) async {
+        edits.start()
+        if await selection.replaceSelection(with: text, in: session.app) {
+            lastReplacement = Replacement(original: session.original, app: session.app)
+        } else {
             hud.show("Copied. Press ⌘V to paste", symbol: "doc.on.clipboard", for: .seconds(3))
         }
     }
@@ -117,7 +173,7 @@ final class CorrectionController {
             replace: { [weak self] in
                 guard let self, let result = session.result else { return }
                 popup.close()
-                work = Task { await self.paste(result, into: session.app) }
+                work = Task { await self.paste(result, for: session) }
             },
             cancel: { [weak self] in
                 self?.work?.cancel()

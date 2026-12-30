@@ -8,6 +8,9 @@ final class SelectionBridge {
     /// True while the clipboard is borrowed; a second operation would lose the user's contents.
     private(set) var isBusy = false
 
+    /// Marks the key presses made here, so `EditMonitor` can tell them from the user's.
+    static let eventMark: Int64 = 0x4149_434B // "AICK"
+
     private let pasteboard = NSPasteboard.general
 
     static var isTrusted: Bool { AXIsProcessTrusted() }
@@ -30,10 +33,19 @@ final class SelectionBridge {
         defer { isBusy = false }
 
         await waitForModifierRelease()
+        // The last moment to stop: once ⌘C is pressed, the clipboard has to be put back.
+        guard !Task.isCancelled else { return nil }
         let saved = savedItems()
         let before = pasteboard.changeCount
         press(kVK_ANSI_C)
-        guard await wait(upTo: .milliseconds(800), until: { self.pasteboard.changeCount != before }) else { return nil }
+        // A second press of the shortcut cancels this. Even then give the app a moment to answer ⌘C:
+        // a copy that arrives later would replace the user's clipboard for good.
+        let pressed = ContinuousClock.now
+        _ = await wait(upTo: .milliseconds(800)) {
+            self.pasteboard.changeCount != before
+                || (Task.isCancelled && ContinuousClock.now - pressed > .milliseconds(300))
+        }
+        guard pasteboard.changeCount != before else { return nil }
         // Some apps clear the clipboard first and write the text a moment later.
         _ = await wait(upTo: .milliseconds(150)) { self.pasteboard.string(forType: .string) != nil }
         let text = pasteboard.string(forType: .string)
@@ -46,11 +58,7 @@ final class SelectionBridge {
         isBusy = true
         defer { isBusy = false }
 
-        if let app, !app.isActive { app.activate() }
-        let isFront = await wait(upTo: .seconds(1)) {
-            app == nil || NSWorkspace.shared.frontmostApplication?.processIdentifier == app?.processIdentifier
-        }
-        guard isFront else {
+        guard await bringToFront(app) else {
             copy(text)
             return false
         }
@@ -61,9 +69,28 @@ final class SelectionBridge {
         let written = pasteboard.changeCount
         press(kVK_ANSI_V)
         // Apps read the clipboard when they get to the key press, so give slow ones time.
-        try? await Task.sleep(for: .milliseconds(700))
+        await pause(for: .milliseconds(700))
         if pasteboard.changeCount == written { restore(saved) }
         return true
+    }
+
+    /// Presses ⌘Z, which also brings back the formatting that the plain-text replacement lost.
+    func undo(in app: NSRunningApplication?) async -> Bool {
+        isBusy = true
+        defer { isBusy = false }
+
+        guard await bringToFront(app) else { return false }
+        await waitForModifierRelease()
+        press(kVK_ANSI_Z)
+        return true
+    }
+
+    private func bringToFront(_ app: NSRunningApplication?) async -> Bool {
+        guard let app else { return true }
+        if !app.isActive { app.activate() }
+        return await wait(upTo: .seconds(1)) {
+            NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier
+        }
     }
 
     func copy(_ text: String) {
@@ -109,6 +136,7 @@ final class SelectionBridge {
         for isDown in [true, false] {
             let event = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(key), keyDown: isDown)
             event?.flags = .maskCommand
+            event?.setIntegerValueField(.eventSourceUserData, value: Self.eventMark)
             event?.post(tap: .cghidEventTap)
         }
     }
@@ -117,8 +145,14 @@ final class SelectionBridge {
         let deadline = ContinuousClock.now + limit
         while !condition() {
             if ContinuousClock.now >= deadline { return false }
-            try? await Task.sleep(for: .milliseconds(15))
+            await pause(for: .milliseconds(15))
         }
         return true
+    }
+
+    /// Sleeps in a task of its own, so cancelling a correction can't cut short the time an app needs
+    /// to use the clipboard.
+    private func pause(for duration: Duration) async {
+        await Task { try? await Task.sleep(for: duration) }.value
     }
 }

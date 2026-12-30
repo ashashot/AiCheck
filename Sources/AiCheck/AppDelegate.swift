@@ -20,7 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.menu = menu
         statusItem = item
 
-        shortcut.action = { [weak self] in self?.controller.correctSelection() }
+        shortcut.action = { [weak self] in self?.controller.shortcutPressed() }
         keepShortcutRegistered()
         if !SelectionBridge.isTrusted { openSettings() }
     }
@@ -51,6 +51,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.representedObject = preset.rawValue
             item.state = preset == settings.preset ? .on : .off
         }
+        menu.addItem(
+            withTitle: "Undo Last Correction (\(settings.shortcut.title) twice)",
+            action: controller.canUndo ? #selector(undoLastCorrection) : nil, keyEquivalent: ""
+        )
         menu.addItem(.separator())
         let popup = menu.addItem(withTitle: "Show Popup Before Replacing", action: #selector(togglePopup), keyEquivalent: "")
         popup.state = settings.showsPopup ? .on : .off
@@ -63,6 +67,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func choosePreset(_ item: NSMenuItem) {
         guard let preset = (item.representedObject as? String).flatMap(Preset.init) else { return }
         settings.preset = preset
+    }
+
+    @objc private func undoLastCorrection() {
+        controller.undoLastCorrection()
     }
 
     @objc private func togglePopup() {
