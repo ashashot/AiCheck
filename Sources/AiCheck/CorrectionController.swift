@@ -12,16 +12,16 @@ final class CorrectionSession {
     }
 
     let original: String
-    let modelName: String
+    /// What produced, or is producing, the current version.
+    var engineName = ""
     @ObservationIgnored let app: NSRunningApplication?
     var preset: Preset
     var state = State.working
 
-    init(original: String, app: NSRunningApplication?, preset: Preset, modelName: String) {
+    init(original: String, app: NSRunningApplication?, preset: Preset) {
         self.original = original
         self.app = app
         self.preset = preset
-        self.modelName = modelName
     }
 
     var result: String? {
@@ -110,7 +110,7 @@ final class CorrectionController {
                 return
             }
             let session = CorrectionSession(
-                original: text, app: app, preset: settings.preset, modelName: settings.modelName
+                original: text, app: app, preset: settings.preset
             )
             if settings.showsPopup {
                 present(session)
@@ -141,6 +141,7 @@ final class CorrectionController {
         session.state = .working
         do {
             let correction = Correction(text: session.original, preset: session.preset, rejected: rejected)
+            session.engineName = settings.engineName(for: correction)
             let result = try await settings.run(correction)
             if !Task.isCancelled { session.state = .ready(result) }
         } catch {

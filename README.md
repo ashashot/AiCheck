@@ -5,17 +5,20 @@ A menu bar app for macOS that corrects the text you select. Select text in any a
 
 - **Presets:** Fix errors, Friendly, Professional.
 - **Popup (optional):** review the result, switch the preset, regenerate, copy or replace.
-- **Models:** Claude through your subscription, or any Ollama model installed on this Mac.
+- **Built-in correction:** Fix errors works offline for Russian, nothing to install.
+- **Models for new tones and other languages:** Claude through your subscription, or any Ollama model installed on this Mac.
 - **Undo:** press the shortcut twice quickly to get the original text back.
 
 ## Requirements
 
-- macOS 26 or later.
+- macOS 26 or later on a Mac with Apple silicon.
 - For Claude: [Claude Code](https://claude.com/claude-code), signed in with a Claude subscription
   (AiCheck Settings has a Sign In button).
 - For Ollama: [Ollama](https://ollama.com) running, with at least one model installed.
 
 ## Build and run
+
+The first build downloads the engine and models (about 1.2 GB) and needs [uv](https://docs.astral.sh/uv/).
 
 ```sh
 scripts/build-app.sh      # builds build/AiCheck.app

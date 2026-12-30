@@ -98,7 +98,7 @@ struct PopupView: View {
                         in: .rect(cornerRadius: 22)
                     )
 
-                ActionBar(modelName: session.modelName, state: session.state, actions: actions)
+                ActionBar(engineName: session.engineName, state: session.state, actions: actions)
             }
             .controlSize(.large)
         }
@@ -142,7 +142,7 @@ private struct PresetBar: View {
 }
 
 private struct ActionBar: View {
-    let modelName: String
+    let engineName: String
     let state: CorrectionSession.State
     let actions: PopupActions
 
@@ -154,7 +154,12 @@ private struct ActionBar: View {
             Button(hasFailed ? "Try Again" : "Regenerate", systemImage: "arrow.clockwise", action: actions.regenerate)
                 .keyboardShortcut("r")
                 .disabled(state == .working)
-                .help("Get another version from \(modelName) (⌘R)")
+                .help("Get another version from the AI model (⌘R)")
+            Text(engineName)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .help("What corrected the text")
             Spacer(minLength: 0)
             Button("Copy", systemImage: "doc.on.doc", action: actions.copy)
                 .keyboardShortcut("c", modifiers: [.command, .shift])

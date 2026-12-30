@@ -37,3 +37,20 @@ The first press starts a correction at once; a second one within 0.5 s cancels i
 and works wherever paste does.
 **Alternatives:** selecting the inserted text and pasting the original over it — unreliable across apps, and
 loses formatting. It is only the fallback: after further typing the original is put on the clipboard.
+
+## 7. Fix errors is built in, one small model per language (2026-12-30)
+Russian: SAGE 95M (spelling, punctuation; MIT) and then Proofbird GECToR (grammar; Apache-2.0), compressed to
+8 bits, about 300 MB inside the app. Texts in other languages, new tones and "Regenerate" use the AI model.
+**Why:** works right after installation, offline, in well under a second. On 27 Russian phrases the pair
+corrected 91% of the errors, Claude Haiku 84%, Gemma 4 E2B 90%. A small sample of our own: a hint, not proof.
+**Alternatives:** Apple's built-in model — no Russian, sometimes translates; Qwen3.5 0.8B/2B — changes the
+meaning; CoEdIT (English) — non-commercial licence.
+**Safeguards:** SAGE replaces words and symbols it doesn't know ("задеплоил" → "заделил", "₽" → "$$^^"), so its
+answer is only a list of proposed edits. `Safeguards` drops those that touch links, code, Latin words, numbers,
+quotes, symbols or known slang. When a word gets broken, add its stem to `Safeguards.slang`.
+
+## 8. ONNX Runtime 1.28.x, not newer (2026-12-30)
+**Why:** from 1.29 on the official macOS builds send usage data to Microsoft by default. 1.28.x contains no
+network code; `fetch-engines.sh` refuses a build that does.
+**Alternatives:** the `ORT_DISABLE_TELEMETRY` variable — one mistake away from breaking the offline promise;
+building without telemetry ourselves — needs CMake and a long build; Core ML — another conversion to maintain.

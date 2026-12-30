@@ -58,7 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         let popup = menu.addItem(withTitle: "Show Popup Before Replacing", action: #selector(togglePopup), keyEquivalent: "")
         popup.state = settings.showsPopup ? .on : .off
-        menu.addItem(withTitle: "Model: \(settings.modelName)", action: nil, keyEquivalent: "")
+        menu.addItem(withTitle: "AI model: \(settings.modelName)", action: nil, keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         menu.addItem(withTitle: "Quit AiCheck", action: #selector(NSApplication.terminate), keyEquivalent: "q")

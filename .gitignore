@@ -8,3 +8,5 @@ dist/
 .ashterm/
 .env
 .env.*
+Vendor/
+Models/

@@ -13,6 +13,7 @@ struct SettingsView: View {
             if !isTrusted { AccessSection() }
             GeneralSection(settings: settings, shortcut: shortcut)
             PresetSection(settings: settings)
+            FixSection(settings: settings)
             ModelSection(settings: settings)
         }
         .formStyle(.grouped)
@@ -146,6 +147,29 @@ private struct PresetSection: View {
             }
             .pickerStyle(.radioGroup)
             .labelsHidden()
+        }
+    }
+}
+
+private struct FixSection: View {
+    @Bindable var settings: AppSettings
+
+    var body: some View {
+        Section("Fix errors") {
+            Picker(selection: $settings.fixEngine) {
+                ForEach(FixEngine.allCases) { Text($0.title).tag($0) }
+            } label: {
+                Text("Correct with")
+                Text(details)
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+
+    private var details: String {
+        switch settings.fixEngine {
+        case .builtIn: "Instant and offline: Russian text never leaves this Mac. Other languages use the AI model below."
+        case .model: "Every correction uses the AI model below."
         }
     }
 }

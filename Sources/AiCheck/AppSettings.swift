@@ -1,4 +1,5 @@
 import AiCheckCore
+import AiCheckOffline
 import Foundation
 import Observation
 
@@ -15,9 +16,24 @@ enum Provider: String, CaseIterable, Identifiable {
     }
 }
 
+/// What corrects errors. A new tone always needs an AI model.
+enum FixEngine: String, CaseIterable, Identifiable {
+    case builtIn, model
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .builtIn: "Built-in"
+        case .model: "AI model"
+        }
+    }
+}
+
 /// The user's choices, kept in UserDefaults.
 @Observable
 final class AppSettings {
+    var fixEngine: FixEngine { didSet { defaults.set(fixEngine.rawValue, forKey: "fixEngine") } }
     var provider: Provider { didSet { defaults.set(provider.rawValue, forKey: "provider") } }
     var claudeModel: ClaudeEngine.Model { didSet { defaults.set(claudeModel.rawValue, forKey: "claudeModel") } }
     /// Empty until the user has chosen one.
@@ -29,9 +45,13 @@ final class AppSettings {
     }
 
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let builtIn = RussianCorrector(
+        folder: Bundle.main.resourceURL!.appending(path: "Models/ru", directoryHint: .isDirectory)
+    )
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        fixEngine = defaults.string(forKey: "fixEngine").flatMap(FixEngine.init) ?? .builtIn
         provider = defaults.string(forKey: "provider").flatMap(Provider.init) ?? .claude
         claudeModel = defaults.string(forKey: "claudeModel").flatMap(ClaudeEngine.Model.init) ?? .haiku
         ollamaModel = defaults.string(forKey: "ollamaModel") ?? ""
@@ -42,6 +62,16 @@ final class AppSettings {
             .flatMap { $0.isAllowed ? $0 : nil } ?? .standard
     }
 
+    /// The built-in models always give the same answer, so another version has to come from the AI model.
+    private func usesBuiltIn(_ correction: Correction) -> Bool {
+        fixEngine == .builtIn && correction.preset == .fix && correction.rejected == nil
+            && RussianCorrector.supports(correction.text)
+    }
+
+    func engineName(for correction: Correction) -> String {
+        usesBuiltIn(correction) ? "Built-in" : modelName
+    }
+
     var modelName: String {
         switch provider {
         case .claude: "Claude \(claudeModel.rawValue.capitalized)"
@@ -50,7 +80,8 @@ final class AppSettings {
     }
 
     func run(_ correction: Correction) async throws -> String {
-        switch provider {
+        if usesBuiltIn(correction) { return try await builtIn.correct(correction.text) }
+        return switch provider {
         case .claude: try await correction.run(with: ClaudeEngine(model: claudeModel))
         case .ollama: try await correction.run(with: OllamaEngine(model: ollamaModel))
         }
