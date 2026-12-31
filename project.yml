@@ -5,6 +5,8 @@ options:
   deploymentTarget:
     macOS: "26.0"
   createIntermediateGroups: true
+  # Otherwise Xcode offers to "update to recommended settings", which adds Intel and breaks the build.
+  xcodeVersion: "27.3"
 configFiles:
   Debug: Config/AiCheck.xcconfig
   Release: Config/AiCheck.xcconfig
@@ -19,6 +21,10 @@ targets:
       - Sources/AiCheck
       - path: Resources/AppIcon.icns
         buildPhase: resources
+    settings:
+      # The offline engines exist only for Apple silicon.
+      ARCHS: arm64
+      EXCLUDED_ARCHS: x86_64
     dependencies:
       - package: AiCheckPackage
         product: AiCheckCore
