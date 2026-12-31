@@ -5,11 +5,12 @@
 Each of these needs the owner's decision or account:
 
 - [x] License: Apache-2.0.
-- [ ] Personal e-mail in the commit history: replace it before the first push, afterwards it is too late.
+- [x] Personal e-mail in the commit history: replaced with the GitHub noreply address.
 - [x] Claude and Codex: the subscription stays (decisions 2 and 13).
 - [ ] Read and accept Anthropic's Commercial Terms, which their rules ask of a product that runs Claude Code.
 - [x] Stripe Payment Link in `AiCheckDonationURL`, `Resources/Info.plist`.
-- [ ] Apple Developer ID and notarization. Without them macOS blocks the downloaded app; publishing only the code is fine.
+- [ ] Certificate "Developer ID Application" (Xcode → Settings → Accounts → Manage Certificates), and once:
+      `xcrun notarytool store-credentials AiCheck`. Then `scripts/release.sh` makes the download.
 - [ ] Fill in the two links below.
 
 ## Text of the release page (draft)

@@ -1,5 +1,6 @@
 #!/bin/bash
-# Builds build/AiCheck.app, signed with the first Apple Development certificate if there is one.
+# Builds build/AiCheck.app, signed with the first Apple Development certificate if there is one,
+# or with the kind of certificate named in AICHECK_CERTIFICATE (see release.sh).
 # A stable signature matters: macOS ties the Accessibility permission to it, and with an ad-hoc
 # signature the permission is lost on every build.
 set -euo pipefail
@@ -31,10 +32,13 @@ cp Resources/Info.plist "$app/Contents/Info.plist"
 plutil -replace CFBundleShortVersionString -string "$VERSION" "$app/Contents/Info.plist"
 plutil -replace CFBundleVersion -string "$BUILD" "$app/Contents/Info.plist"
 
-identity="$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')"
+certificate="${AICHECK_CERTIFICATE:-Apple Development}"
+identity="$(security find-identity -v -p codesigning | awk -v kind="$certificate" 'index($0, "\"" kind) {print $2; exit}')"
 # The hardened runtime loads only libraries signed by the same team, which an ad-hoc signature can't prove.
 options=(--force --sign "${identity:--}")
 [[ -n "$identity" ]] && options+=(--options runtime)
+# Notarization requires a timestamp from Apple, which needs the network.
+[[ -n "$identity" && "$certificate" == "Developer ID"* ]] && options+=(--timestamp)
 codesign "${options[@]}" "$app/Contents/Frameworks/"*.dylib "$app/Contents/Helpers/llama/"*
 codesign "${options[@]}" "$app"
 codesign --verify --deep --strict "$app"
