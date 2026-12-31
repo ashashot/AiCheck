@@ -21,7 +21,7 @@ Select text, press ⌃⌥F, and the selection is replaced with the corrected ver
 - Presets: Fix errors, Friendly, Professional.
 - Built-in Russian correction, offline, nothing to install.
 - Other languages and new tones: Ollama on your Mac, or Gemma, which AiCheck downloads once (3.1 GB, free, offline).
-- Or your own Claude Code or Codex, if you have them.
+- Or runs your own Claude Code or Codex, if you have them.
 - Optional layout help: notices text typed in the wrong keyboard layout and fixes it.
 - Undo: press the shortcut twice quickly.
 
