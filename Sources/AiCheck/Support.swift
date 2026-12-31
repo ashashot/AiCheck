@@ -91,8 +91,8 @@ private struct SupportPromptView: View {
             }
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
-                Button("Not now", action: dismiss).buttonStyle(.glass)
-                Button("Support", action: support).buttonStyle(.glassProminent)
+                Button("Not now", action: dismiss).buttonStyle(PromptButtonStyle(isProminent: false))
+                Button("Support", action: support).buttonStyle(PromptButtonStyle(isProminent: true))
             }
         }
         .padding(16)
@@ -104,5 +104,21 @@ private struct SupportPromptView: View {
         )
         // Room for the glass shadow.
         .padding(16)
+    }
+}
+
+/// The system styles look disabled here, because the panel never takes the keyboard.
+private struct PromptButtonStyle: ButtonStyle {
+    let isProminent: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.callout.weight(.medium))
+            .foregroundStyle(isProminent ? Color.white : Color.primary)
+            .padding(.horizontal, 14)
+            .frame(height: 28)
+            .background(isProminent ? Color(nsColor: .controlAccentColor) : Color.primary.opacity(0.12), in: .capsule)
+            .contentShape(.capsule)
+            .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
