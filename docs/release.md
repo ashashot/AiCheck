@@ -8,14 +8,13 @@ Each of these needs the owner's decision or account:
 - [ ] Personal e-mail in the commit history: replace it before the first push, afterwards it is too late.
 - [x] Claude and Codex: the subscription stays (decisions 2 and 13).
 - [ ] Read and accept Anthropic's Commercial Terms, which their rules ask of a product that runs Claude Code.
-- [ ] Stripe Payment Link in `AiCheckDonationURL`, `Resources/Info.plist`. Without it, remove Support from the README:
-      the app hides the menu item it describes.
+- [x] Stripe Payment Link in `AiCheckDonationURL`, `Resources/Info.plist`.
 - [ ] Apple Developer ID and notarization. Without them macOS blocks the downloaded app; publishing only the code is fine.
 - [ ] Fill in the two links below.
 
 ## Text of the release page (draft)
 
-# AiCheck 1.6.1
+# AiCheck 1.6.2
 Fix the text you select, in any app on your Mac.
 Select text, press ⌃⌥F, and the selection is replaced with the corrected version.
 

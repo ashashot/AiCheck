@@ -74,7 +74,8 @@ The text you select goes only to the engine you choose. The built-in correction,
 ## Support
 
 AiCheck is free, and nothing in it is locked behind a payment. If it saves you time, you can support its development:
-choose Support AiCheck in the menu bar menu or in Settings.
+[make a donation](https://donate.stripe.com/28EaEPgGX7bd7XFaDZ0Jq09), or choose Support AiCheck in the menu bar menu or in
+Settings.
 
 ## License
 

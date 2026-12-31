@@ -25,6 +25,6 @@
 	</dict>
 	<!-- The Stripe Payment Link for donations. While it is empty, the app shows nothing about donations. -->
 	<key>AiCheckDonationURL</key>
-	<string></string>
+	<string>https://donate.stripe.com/28EaEPgGX7bd7XFaDZ0Jq09</string>
 </dict>
 </plist>
