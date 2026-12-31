@@ -12,6 +12,10 @@ A menu bar app for macOS that corrects the text you select. Select text in any a
   word and switches the layout as you type.
 - **Undo:** press the shortcut twice quickly to get the original text back.
 
+## Download
+
+Get the app from the [latest release](https://github.com/ashashot/AiCheck/releases/latest). It is signed and notarized by Apple.
+
 ## Requirements
 
 - macOS 26 or later on a Mac with Apple silicon.
