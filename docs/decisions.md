@@ -6,16 +6,15 @@ AppKit for the menu bar, panels and shortcut; SwiftUI for the content.
 native APIs. SwiftPM builds with just the Command Line Tools.
 **Alternatives:** Electron or Tauri — heavier, and they need native plugins for the same things.
 
-## 2. Claude through the user's own Claude Code (2026-12-30)
-AiCheck runs `claude -p` with tools, settings and history off. Sign-in is `claude auth login`.
-**Why:** this is the way to use a subscription instead of API billing. Sign-in happens on Anthropic's page
-and AiCheck never sees the credentials. API keys are removed from the environment, otherwise Claude Code
-would bill the API.
-**Limit:** Anthropic doesn't allow third-party products to offer Claude.ai login or plan limits to their
-users (https://code.claude.com/docs/en/legal-and-compliance). This is for personal use. Before giving the
-app to others, add an engine that takes an API key.
-**Alternatives:** calling the API with the subscription's OAuth token — not allowed; an API key — billed
-separately.
+## 2. Claude through the user's own Claude Code (2026-12-30, revised the same day)
+AiCheck runs `claude -p` with tools, settings and history off. Sign-in is Claude Code's own `claude auth login`,
+with a subscription or for API billing.
+**Why:** this is the way to use a subscription. Sign-in happens on Anthropic's page and AiCheck never sees the credentials.
+**Terms** (https://code.claude.com/docs/en/legal-and-compliance): a product may run Claude Code if the binary is unmodified,
+no built-in sign-in method is removed or restricted, and every user signs in with their own account. The same page forbids
+third-party developers to offer Claude.ai login in their own applications. So AiCheck only starts Claude Code's own sign-in,
+offers both ways, and no longer drops API keys from the environment; Settings shows who is billed.
+The publisher also has to accept Anthropic's Commercial Terms. This is our reading, not legal advice.
 
 ## 3. Selection through ⌘C and ⌘V (2026-12-30)
 **Why:** works in every app that can copy and paste. The clipboard is restored afterwards.
@@ -103,3 +102,6 @@ Codex refuses to start when told to turn off a feature it doesn't know, so AiChe
 **Models:** the list comes from `codex debug models`, because it changes often; "Automatic" leaves the choice to Codex.
 **Open question:** OpenAI's Sign in with ChatGPT terms (https://openai.com/policies/sign-in-with-chatgpt-terms/) cover
 apps that use a ChatGPT plan, but we found nothing official about apps that call `codex exec`. Check before publishing.
+
+## 14. Apache License 2.0 (2026-12-30)
+Chosen by the owner. **Why:** as free as MIT, plus an explicit patent grant. Compatible with everything the app contains.

@@ -15,8 +15,8 @@ A menu bar app for macOS that corrects the text you select. Select text in any a
 ## Requirements
 
 - macOS 26 or later on a Mac with Apple silicon.
-- For Claude: [Claude Code](https://claude.com/claude-code), signed in with a Claude subscription
-  (AiCheck Settings has a Sign In button).
+- For Claude: [Claude Code](https://claude.com/claude-code), signed in with your own Claude
+  subscription or Anthropic API account. AiCheck runs it unmodified and never sees your credentials.
 - For Codex: the [Codex CLI](https://developers.openai.com/codex/cli), signed in with ChatGPT.
 - For Gemma: nothing but the download from AiCheck Settings, and about 3.5 GB of free memory.
 - For Ollama: [Ollama](https://ollama.com) running, with at least one model installed.
@@ -75,3 +75,13 @@ The text you select goes only to the engine you choose. The built-in correction,
 
 AiCheck is free, and nothing in it is locked behind a payment. If it saves you time, you can support its development:
 choose Support AiCheck in the menu bar menu or in Settings.
+
+## License
+
+AiCheck is licensed under the [Apache License 2.0](LICENSE). The built app also contains
+[ONNX Runtime](https://github.com/microsoft/onnxruntime) and [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT),
+[SAGE](https://huggingface.co/ai-forever/sage-fredt5-distilled-95m) (MIT) and
+[Proofbird](https://huggingface.co/proofbird/gector-bert-ru) (Apache 2.0, with a verb list under CC BY-SA).
+Their license texts are inside the app, in `Contents/Resources`.
+
+AiCheck is an independent project, not made or endorsed by Anthropic, OpenAI, Ollama or Google.

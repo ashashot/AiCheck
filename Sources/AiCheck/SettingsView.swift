@@ -315,9 +315,10 @@ private struct ProviderLabel: View {
         case .claude:
             switch models.claude {
             case nil: "Checking…"
+            case .signedIn(_, nil): "Best quality. Uses your Anthropic API account."
             case .signedIn: "Best quality. Uses your Claude subscription."
-            case .signedOut: "Found on this Mac. Sign in to use your subscription."
-            case .notInstalled: "Best quality, but needs Claude Code and a subscription."
+            case .signedOut: "Claude Code found on this Mac. Sign in to use it."
+            case .notInstalled: "Best quality, but needs Claude Code and a Claude account."
             }
         case .codex:
             switch models.codex {
@@ -351,7 +352,11 @@ private struct ClaudeRows: View {
             details: details, isChecking: models.claude == nil, isSignedIn: models.isReady(.claude),
             download: models.claude == .notInstalled
                 ? ("Get Claude Code", URL(string: "https://claude.com/claude-code")!) : nil,
-            signIn: ClaudeAccount.signIn, refresh: models.refreshClaude
+            signIns: [
+                ("With a Claude Subscription…", { try await ClaudeAccount.signIn() }),
+                ("For API Billing…", { try await ClaudeAccount.signIn(forAPIBilling: true) }),
+            ],
+            refresh: models.refreshClaude
         )
         Picker("Model", selection: $settings.claudeModel) {
             ForEach(ClaudeEngine.Model.allCases) { Text($0.title).tag($0) }
@@ -361,10 +366,10 @@ private struct ClaudeRows: View {
     private var details: String {
         switch models.claude {
         case nil: "Checking…"
-        case .notInstalled: "AiCheck uses your Claude subscription through Claude Code, which isn't installed."
-        case .signedOut: "Sign in to use your Claude subscription."
+        case .notInstalled: "AiCheck runs Claude through Claude Code, which isn't installed."
+        case .signedOut: "Sign in to Claude Code with your subscription or for API billing."
         case .signedIn(let email, let plan):
-            [email, plan.map { "\($0.capitalized) plan" }].compactMap(\.self).joined(separator: " · ")
+            [email, plan.map { "\($0.capitalized) plan" } ?? "The Anthropic API bills every request"].compactMap(\.self).joined(separator: " · ")
         }
     }
 }
@@ -378,7 +383,7 @@ private struct CodexRows: View {
             details: details, isChecking: models.codex == nil, isSignedIn: models.isReady(.codex),
             download: models.codex == .notInstalled
                 ? ("Get Codex", URL(string: "https://developers.openai.com/codex/cli")!) : nil,
-            signIn: CodexAccount.signIn, refresh: models.refreshCodex
+            signIns: [("Sign In…", CodexAccount.signIn)], refresh: models.refreshCodex
         )
         Picker("Model", selection: $settings.codexModel) {
             Text("Automatic").tag("")
@@ -408,7 +413,7 @@ private struct AccountRow: View {
     let isSignedIn: Bool
     /// Set when that program isn't installed.
     let download: (title: String, url: URL)?
-    let signIn: () async throws -> Void
+    let signIns: [(title: String, action: () async throws -> Void)]
     let refresh: () async -> Void
     @State private var signingIn: Task<Void, Never>?
     @State private var signInError: String?
@@ -425,7 +430,14 @@ private struct AccountRow: View {
             } else if isSignedIn {
                 Text("Signed in")
             } else {
-                Button("Sign In…", action: startSignIn)
+                if signIns.count == 1 {
+                    Button(signIns[0].title) { start(signIns[0].action) }
+                } else {
+                    Menu("Sign In") {
+                        ForEach(signIns, id: \.title) { way in Button(way.title) { start(way.action) } }
+                    }
+                    .fixedSize()
+                }
             }
         } label: {
             Text("Account")
@@ -435,7 +447,7 @@ private struct AccountRow: View {
         .onDisappear { signingIn?.cancel() }
     }
 
-    private func startSignIn() {
+    private func start(_ signIn: @escaping () async throws -> Void) {
         signInError = nil
         signingIn = Task {
             do {

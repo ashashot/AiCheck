@@ -1,6 +1,6 @@
 import Foundation
 
-/// Runs the user's own Claude Code, so requests count against their Claude subscription.
+/// Runs the user's own Claude Code, signed in the way they chose: with a Claude subscription or for API billing.
 /// AiCheck never sees or stores the credentials.
 public struct ClaudeEngine: CorrectionEngine {
     public enum Model: String, CaseIterable, Identifiable, Sendable {
@@ -75,6 +75,7 @@ public struct ClaudeEngine: CorrectionEngine {
 public enum ClaudeAccount: Equatable, Sendable {
     case notInstalled
     case signedOut
+    /// No plan means that the API bills every request.
     case signedIn(email: String?, plan: String?)
 
     public static func current() async -> ClaudeAccount {
@@ -90,8 +91,10 @@ public enum ClaudeAccount: Equatable, Sendable {
     }
 
     /// Opens Anthropic's sign-in page in the browser and returns once the user has finished there.
-    public static func signIn() async throws {
-        let output = try await ClaudeCLI.run(["auth", "login", "--claudeai"], timeout: .seconds(300))
+    public static func signIn(forAPIBilling: Bool = false) async throws {
+        let output = try await ClaudeCLI.run(
+            ["auth", "login", forAPIBilling ? "--console" : "--claudeai"], timeout: .seconds(300)
+        )
         guard output.status == 0 else {
             throw CorrectionError.engine("Sign-in didn't finish. Try again.")
         }
@@ -120,12 +123,12 @@ enum ClaudeCLI {
         )
     }
 
-    /// Drops API keys and other Claude variables: with a key present Claude Code would bill the API
-    /// instead of using the subscription.
+    /// Set when AiCheck itself was started from Claude Code, which would then take this for a nested session.
+    private static let sessionVariables: Set = ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_SSE_PORT"]
+
+    /// Keeps API keys: which sign-in method Claude Code uses is up to the user, and Settings shows it.
     static func environment(from base: [String: String], executable: URL) -> [String: String] {
-        var result = base.filter { key, _ in
-            key == "CLAUDE_CONFIG_DIR" || !(key.hasPrefix("ANTHROPIC_") || key.hasPrefix("CLAUDE"))
-        }
+        var result = base.filter { !sessionVariables.contains($0.key) }
         result["PATH"] = CommandLineTool.searchPath(for: executable)
         // No update checks or telemetry on every correction: it starts noticeably faster.
         result["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "1"

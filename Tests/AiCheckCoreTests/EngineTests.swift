@@ -41,14 +41,16 @@ struct ClaudeEngineTests {
         #expect(ClaudeAccount.parse(Data(#"{"loggedIn":false}"#.utf8)) == .signedOut)
         #expect(ClaudeAccount.parse(Data(#"{"loggedIn":true,"email":"a@b.c","subscriptionType":"pro"}"#.utf8))
             == .signedIn(email: "a@b.c", plan: "pro"))
+        #expect(ClaudeAccount.parse(Data(#"{"loggedIn":true,"authMethod":"api_key"}"#.utf8)) == .signedIn(email: nil, plan: nil))
     }
 
-    @Test func environmentNeverCarriesApiKeys() {
+    /// Anthropic's terms: an app that runs Claude Code must not restrict how the user signs in.
+    @Test func environmentKeepsTheUsersSignIn() {
         let result = ClaudeCLI.environment(
             from: ["ANTHROPIC_API_KEY": "k", "CLAUDECODE": "1", "CLAUDE_CONFIG_DIR": "/c", "HOME": "/h"],
             executable: URL(filePath: "/x/bin/claude")
         )
-        #expect(result["ANTHROPIC_API_KEY"] == nil && result["CLAUDECODE"] == nil)
+        #expect(result["ANTHROPIC_API_KEY"] == "k" && result["CLAUDECODE"] == nil)
         #expect(result["CLAUDE_CONFIG_DIR"] == "/c" && result["HOME"] == "/h")
         #expect(result["PATH"]?.hasPrefix("/x/bin:") == true)
     }
