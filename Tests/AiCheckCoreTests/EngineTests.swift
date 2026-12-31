@@ -54,6 +54,65 @@ struct ClaudeEngineTests {
     }
 }
 
+struct CodexEngineTests {
+    private func answer(_ lines: String..., stderr: String = "") throws -> String {
+        try CodexEngine.answer(in: ProcessOutput(
+            status: 0, stdout: Data(lines.joined(separator: "\n").utf8), stderr: Data(stderr.utf8)
+        ))
+    }
+
+    @Test func readsAnswerPastWarnings() throws {
+        #expect(try answer(
+            #"{"type":"thread.started","thread_id":"1"}"#,
+            #"{"type":"item.completed","item":{"type":"error","message":"Code Mode is unavailable"}}"#,
+            #"{"type":"item.completed","item":{"type":"agent_message","text":"Привет"}}"#,
+            #"{"type":"turn.completed","usage":{"input_tokens":1}}"#
+        ) == "Привет")
+    }
+
+    @Test func mapsErrors() {
+        #expect(throws: CorrectionError.engine("Codex: Limit reached")) {
+            try answer(#"{"type":"error","message":"x"}"#, #"{"type":"turn.failed","error":{"message":"Limit reached"}}"#)
+        }
+        #expect(throws: CorrectionError.codexSignedOut) { try answer(stderr: "Error: Not logged in. Run `codex login`") }
+        #expect(throws: CorrectionError.engine("Codex: boom")) { try answer(stderr: "boom\n") }
+    }
+
+    @Test func turnsOffOnlyKnownFeatures() {
+        let list = """
+        apps          stable             true
+        shell_tool    stable             true
+        code_mode     under development  false
+        browser_use   removed            true
+        """
+        #expect(CodexEngine.features(in: list) == ["apps", "shell_tool"])
+    }
+
+    @Test func runsWithoutToolsOrHistory() {
+        let arguments = CodexEngine.arguments(model: "m", instructions: URL(filePath: "/a b/\"c.md"), features: ["shell_tool"])
+        #expect(arguments.contains("--ephemeral") && arguments.contains("--ignore-user-config"))
+        #expect(arguments.contains("features.shell_tool=false") && arguments.contains("read-only"))
+        #expect(arguments.contains(#"model_instructions_file="/a b/\"c.md""#))
+        #expect(!CodexEngine.arguments(model: "", instructions: URL(filePath: "/a"), features: []).contains("--model"))
+    }
+
+    @Test func readsAccountAndModels() {
+        #expect(CodexAccount.parse("Logged in using ChatGPT", status: 0) == .chatGPT)
+        #expect(CodexAccount.parse("Logged in using an API key - sk-***", status: 0) == .apiKey)
+        #expect(CodexAccount.parse("Not logged in", status: 1) == .signedOut)
+        let json = #"{"models":[{"slug":"a","display_name":"A","visibility":"list"},{"slug":"b","visibility":"hide"}]}"#
+        #expect(CodexEngine.models(in: Data(json.utf8)) == [CodexModel(id: "a", title: "A")])
+    }
+
+    @Test func environmentNeverCarriesApiKeys() {
+        let result = CodexCLI.environment(
+            from: ["OPENAI_API_KEY": "k", "CODEX_API_KEY": "k", "CODEX_HOME": "/c"], executable: URL(filePath: "/x/bin/codex")
+        )
+        #expect(result["OPENAI_API_KEY"] == nil && result["CODEX_API_KEY"] == nil && result["CODEX_HOME"] == "/c")
+        #expect(result["PATH"]?.hasPrefix("/x/bin:") == true)
+    }
+}
+
 struct ProcessRunnerTests {
     @Test func passesLargeInputThrough() async throws {
         let input = Data(repeating: 97, count: 1_000_000)

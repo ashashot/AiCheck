@@ -1,6 +1,6 @@
 # Structure
 
-- `Sources/AiCheckCore/` — presets, prompts and engines (Claude, Ollama, Gemma). No UI; unit-tested.
+- `Sources/AiCheckCore/` — presets, prompts and engines (Claude, Codex, Ollama, Gemma). No UI; unit-tested.
 - `Sources/AiCheckOffline/` — built-in correction: two small Russian models run by ONNX Runtime, and the
   safeguards around them. Knows nothing about presets or the UI.
 - `Sources/AiCheck/` — the menu bar app: shortcut, selection, popup, settings.

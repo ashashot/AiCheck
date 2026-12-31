@@ -92,3 +92,14 @@ The counter is in UserDefaults and is never sent. The link is `AiCheckDonationUR
 empty, the app shows nothing about donations, so nobody is sent to a page that doesn't exist.
 **Alternatives:** paid features or a request at launch — ruled out by the owner; a counter on a server — would mean
 collecting data about users.
+
+## 13. Codex through the user's own CLI, with its tools off (2026-12-30)
+AiCheck runs `codex exec` with its own instructions file instead of the built-in ones, no user settings and no history.
+Sign-in is `codex login`; AiCheck never sees the credentials, and API keys are removed from the environment.
+**Why the tools are off:** Codex is an agent. With default settings it did run `ls /` when a text asked for it; with
+the features in `CodexEngine.unwanted` off it has no shell. The read-only sandbox stays as a second barrier.
+Codex refuses to start when told to turn off a feature it doesn't know, so AiCheck asks `codex features list` first.
+**Speed:** 2-3 s for a sentence, against 7 s with the built-in instructions, which also made it answer the text.
+**Models:** the list comes from `codex debug models`, because it changes often; "Automatic" leaves the choice to Codex.
+**Open question:** OpenAI's Sign in with ChatGPT terms (https://openai.com/policies/sign-in-with-chatgpt-terms/) cover
+apps that use a ChatGPT plan, but we found nothing official about apps that call `codex exec`. Check before publishing.

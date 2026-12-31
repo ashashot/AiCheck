@@ -280,6 +280,7 @@ private struct ModelSection: View {
 
             switch settings.provider {
             case .claude: ClaudeRows(settings: settings, models: models)
+            case .codex: CodexRows(settings: settings, models: models)
             case .ollama: OllamaRows(settings: settings, models: models)
             case .gemma: GemmaRow(models: models)
             }
@@ -318,6 +319,14 @@ private struct ProviderLabel: View {
             case .signedOut: "Found on this Mac. Sign in to use your subscription."
             case .notInstalled: "Best quality, but needs Claude Code and a subscription."
             }
+        case .codex:
+            switch models.codex {
+            case nil: "Checking…"
+            case .chatGPT: "High quality. Uses your ChatGPT plan."
+            case .apiKey: "High quality. Uses your OpenAI API key."
+            case .signedOut: "Found on this Mac. Sign in to use your ChatGPT plan."
+            case .notInstalled: "High quality, but needs Codex and a ChatGPT plan."
+            }
         case .ollama:
             switch models.ollamaModels?.count {
             case nil: "Checking…"
@@ -336,41 +345,21 @@ private struct ProviderLabel: View {
 private struct ClaudeRows: View {
     @Bindable var settings: AppSettings
     let models: ModelAvailability
-    @State private var signIn: Task<Void, Never>?
-    @State private var signInError: String?
 
     var body: some View {
-        LabeledContent {
-            accountControl
-        } label: {
-            Text("Account")
-            Text(accountDetails)
-            if let signInError { Text(signInError).foregroundStyle(.red) }
-        }
-        .onDisappear { signIn?.cancel() }
-
+        AccountRow(
+            details: details, isChecking: models.claude == nil, isSignedIn: models.isReady(.claude),
+            download: models.claude == .notInstalled
+                ? ("Get Claude Code", URL(string: "https://claude.com/claude-code")!) : nil,
+            signIn: ClaudeAccount.signIn, refresh: models.refreshClaude
+        )
         Picker("Model", selection: $settings.claudeModel) {
             ForEach(ClaudeEngine.Model.allCases) { Text($0.title).tag($0) }
         }
     }
 
-    @ViewBuilder private var accountControl: some View {
-        if signIn != nil {
-            ProgressView().controlSize(.small)
-            Button("Cancel") { signIn?.cancel() }
-        } else {
-            switch models.claude {
-            case nil: ProgressView().controlSize(.small)
-            case .notInstalled: Link("Get Claude Code", destination: URL(string: "https://claude.com/claude-code")!)
-            case .signedOut: Button("Sign In…", action: startSignIn)
-            case .signedIn: Text("Signed in")
-            }
-        }
-    }
-
-    private var accountDetails: String {
-        if signIn != nil { return "Finish signing in in your browser." }
-        return switch models.claude {
+    private var details: String {
+        switch models.claude {
         case nil: "Checking…"
         case .notInstalled: "AiCheck uses your Claude subscription through Claude Code, which isn't installed."
         case .signedOut: "Sign in to use your Claude subscription."
@@ -378,19 +367,86 @@ private struct ClaudeRows: View {
             [email, plan.map { "\($0.capitalized) plan" }].compactMap(\.self).joined(separator: " · ")
         }
     }
+}
+
+private struct CodexRows: View {
+    @Bindable var settings: AppSettings
+    let models: ModelAvailability
+
+    var body: some View {
+        AccountRow(
+            details: details, isChecking: models.codex == nil, isSignedIn: models.isReady(.codex),
+            download: models.codex == .notInstalled
+                ? ("Get Codex", URL(string: "https://developers.openai.com/codex/cli")!) : nil,
+            signIn: CodexAccount.signIn, refresh: models.refreshCodex
+        )
+        Picker("Model", selection: $settings.codexModel) {
+            Text("Automatic").tag("")
+            // Keeps a saved model visible while the list is loading or after OpenAI retired the model.
+            if !settings.codexModel.isEmpty, !models.codexModels.contains(where: { $0.id == settings.codexModel }) {
+                Text(settings.codexModel).tag(settings.codexModel)
+            }
+            ForEach(models.codexModels) { Text($0.title).tag($0.id) }
+        }
+    }
+
+    private var details: String {
+        switch models.codex {
+        case nil: "Checking…"
+        case .notInstalled: "AiCheck uses your ChatGPT plan through Codex, which isn't installed."
+        case .signedOut: "Sign in to use your ChatGPT plan."
+        case .chatGPT: "Uses your ChatGPT plan."
+        case .apiKey: "Codex uses an API key, so OpenAI bills every request."
+        }
+    }
+}
+
+/// Sign-in through the service's own program, which opens the browser.
+private struct AccountRow: View {
+    let details: String
+    let isChecking: Bool
+    let isSignedIn: Bool
+    /// Set when that program isn't installed.
+    let download: (title: String, url: URL)?
+    let signIn: () async throws -> Void
+    let refresh: () async -> Void
+    @State private var signingIn: Task<Void, Never>?
+    @State private var signInError: String?
+
+    var body: some View {
+        LabeledContent {
+            if let signingIn {
+                ProgressView().controlSize(.small)
+                Button("Cancel", action: signingIn.cancel)
+            } else if isChecking {
+                ProgressView().controlSize(.small)
+            } else if let download {
+                Link(download.title, destination: download.url)
+            } else if isSignedIn {
+                Text("Signed in")
+            } else {
+                Button("Sign In…", action: startSignIn)
+            }
+        } label: {
+            Text("Account")
+            Text(signingIn == nil ? details : "Finish signing in in your browser.")
+            if let signInError { Text(signInError).foregroundStyle(.red) }
+        }
+        .onDisappear { signingIn?.cancel() }
+    }
 
     private func startSignIn() {
         signInError = nil
-        signIn = Task {
+        signingIn = Task {
             do {
-                try await ClaudeAccount.signIn()
+                try await signIn()
             } catch is CancellationError {
                 // The user changed their mind.
             } catch {
                 signInError = error.localizedDescription
             }
-            await models.refreshClaude()
-            signIn = nil
+            await refresh()
+            signingIn = nil
         }
     }
 }

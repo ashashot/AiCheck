@@ -91,6 +91,8 @@ private extension Substring {
 public enum CorrectionError: LocalizedError, Equatable {
     case claudeNotInstalled
     case claudeSignedOut
+    case codexNotInstalled
+    case codexSignedOut
     case ollamaNotRunning
     case noModelSelected
     case gemmaNotDownloaded
@@ -102,7 +104,8 @@ public enum CorrectionError: LocalizedError, Equatable {
     /// Whether the user can solve it in Settings.
     public var needsSetup: Bool {
         switch self {
-        case .claudeNotInstalled, .claudeSignedOut, .ollamaNotRunning, .noModelSelected, .gemmaNotDownloaded: true
+        case .claudeNotInstalled, .claudeSignedOut, .codexNotInstalled, .codexSignedOut, .ollamaNotRunning, .noModelSelected,
+             .gemmaNotDownloaded: true
         default: false
         }
     }
@@ -111,9 +114,11 @@ public enum CorrectionError: LocalizedError, Equatable {
         switch self {
         case .claudeNotInstalled: "Claude Code isn't installed on this Mac. Install it, or choose another AI model in Settings."
         case .claudeSignedOut: "You're signed out of Claude. Sign in, or choose another AI model in Settings."
+        case .codexNotInstalled: "Codex isn't installed on this Mac. Install it, or choose another AI model in Settings."
+        case .codexSignedOut: "You're signed out of Codex. Sign in, or choose another AI model in Settings."
         case .ollamaNotRunning: "Ollama isn't running. Open it, or choose another AI model in Settings."
         case .noModelSelected: "No Ollama model is selected. Choose one in Settings."
-        case .gemmaNotDownloaded: "This needs an AI model. Download Gemma, or choose Claude or Ollama in Settings."
+        case .gemmaNotDownloaded: "This needs an AI model. Download Gemma, or choose another one in Settings."
         case .emptyAnswer: "The model returned an empty answer. Try again or choose another model."
         case .answerCutOff: "The text is too long for this model. Select a shorter part."
         case .timedOut: "The model took too long to answer. Try again or choose a faster model."

@@ -14,6 +14,9 @@ final class ModelAvailability {
 
     /// Nil while it is being checked.
     private(set) var claude: ClaudeAccount?
+    /// Nil while it is being checked.
+    private(set) var codex: CodexAccount?
+    private(set) var codexModels: [CodexModel] = []
     /// Nil while it is being checked, empty when Ollama is off or has no models.
     private(set) var ollamaModels: [OllamaModel]?
     private(set) var ollamaError: String?
@@ -24,6 +27,7 @@ final class ModelAvailability {
     func isReady(_ provider: Provider) -> Bool {
         switch provider {
         case .claude: if case .signedIn = claude { true } else { false }
+        case .codex: codex == .chatGPT || codex == .apiKey
         case .ollama: ollamaModels?.isEmpty == false
         case .gemma: gemma == .ready
         }
@@ -34,12 +38,18 @@ final class ModelAvailability {
 
     func refresh() async {
         async let claude: Void = refreshClaude()
+        async let codex: Void = refreshCodex()
         async let ollama: Void = refreshOllama()
-        _ = await (claude, ollama)
+        _ = await (claude, codex, ollama)
     }
 
     func refreshClaude() async {
         claude = await .current()
+    }
+
+    func refreshCodex() async {
+        codex = await .current()
+        if isReady(.codex) { codexModels = await CodexEngine.models() }
     }
 
     func refreshOllama() async {

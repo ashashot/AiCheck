@@ -112,33 +112,12 @@ public enum ClaudeAccount: Equatable, Sendable {
 
 enum ClaudeCLI {
     static func run(_ arguments: [String], input: Data = Data(), timeout: Duration) async throws -> ProcessOutput {
-        guard let executable = await locate() else { throw CorrectionError.claudeNotInstalled }
-        let folder = URL.applicationSupportDirectory.appending(path: "AiCheck/claude", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        guard let executable = await CommandLineTool.locate("claude", alsoIn: ["\(URL.homeDirectory.path)/.claude/local"]) else { throw CorrectionError.claudeNotInstalled }
         return try await runProcess(
-            executable, arguments, input: input, folder: folder,
+            executable, arguments, input: input, folder: try CommandLineTool.workFolder("claude"),
             environment: environment(from: ProcessInfo.processInfo.environment, executable: executable),
             timeout: timeout
         )
-    }
-
-    /// An app opened from Finder gets a bare PATH, so look where the installers put `claude`,
-    /// then ask the login shell.
-    static func locate() async -> URL? {
-        let home = URL.homeDirectory.path
-        let known = [
-            "\(home)/.local/bin/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude",
-            "\(home)/.claude/local/claude",
-        ]
-        if let path = known.first(where: FileManager.default.isExecutableFile) { return URL(filePath: path) }
-
-        let shell = ProcessInfo.processInfo.environment["SHELL"] ?? "/bin/zsh"
-        let output = try? await runProcess(
-            URL(filePath: shell), ["-lic", "command -v claude"], timeout: .seconds(10)
-        )
-        let path = output.map { String(decoding: $0.stdout, as: UTF8.self) }?
-            .split(whereSeparator: \.isNewline).last.map(String.init) ?? ""
-        return path.hasPrefix("/") && FileManager.default.isExecutableFile(atPath: path) ? URL(filePath: path) : nil
     }
 
     /// Drops API keys and other Claude variables: with a key present Claude Code would bill the API
@@ -147,8 +126,7 @@ enum ClaudeCLI {
         var result = base.filter { key, _ in
             key == "CLAUDE_CONFIG_DIR" || !(key.hasPrefix("ANTHROPIC_") || key.hasPrefix("CLAUDE"))
         }
-        let folder = executable.deletingLastPathComponent().path
-        result["PATH"] = "\(folder):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+        result["PATH"] = CommandLineTool.searchPath(for: executable)
         // No update checks or telemetry on every correction: it starts noticeably faster.
         result["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "1"
         return result

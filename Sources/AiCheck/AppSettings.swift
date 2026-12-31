@@ -4,13 +4,14 @@ import Foundation
 import Observation
 
 enum Provider: String, CaseIterable, Identifiable {
-    case claude, ollama, gemma
+    case claude, codex, ollama, gemma
 
     var id: Self { self }
 
     var title: String {
         switch self {
         case .claude: "Claude"
+        case .codex: "Codex"
         case .ollama: "Ollama"
         case .gemma: "Gemma"
         }
@@ -52,6 +53,8 @@ final class AppSettings {
     var fixEngine: FixEngine { didSet { defaults.set(fixEngine.rawValue, forKey: "fixEngine") } }
     var provider: Provider { didSet { defaults.set(provider.rawValue, forKey: "provider") } }
     var claudeModel: ClaudeEngine.Model { didSet { defaults.set(claudeModel.rawValue, forKey: "claudeModel") } }
+    /// Empty for the model Codex itself would choose.
+    var codexModel: String { didSet { defaults.set(codexModel, forKey: "codexModel") } }
     /// Empty until the user has chosen one.
     var ollamaModel: String { didSet { defaults.set(ollamaModel, forKey: "ollamaModel") } }
     var preset: Preset { didSet { defaults.set(preset.rawValue, forKey: "preset") } }
@@ -97,6 +100,7 @@ final class AppSettings {
         fixEngine = defaults.string(forKey: "fixEngine").flatMap(FixEngine.init) ?? .builtIn
         provider = defaults.string(forKey: "provider").flatMap(Provider.init) ?? .claude
         claudeModel = defaults.string(forKey: "claudeModel").flatMap(ClaudeEngine.Model.init) ?? .haiku
+        codexModel = defaults.string(forKey: "codexModel") ?? ""
         ollamaModel = defaults.string(forKey: "ollamaModel") ?? ""
         preset = defaults.string(forKey: "preset").flatMap(Preset.init) ?? .fix
         showsPopup = defaults.bool(forKey: "showsPopup")
@@ -121,6 +125,7 @@ final class AppSettings {
     var modelName: String {
         switch provider {
         case .claude: "Claude \(claudeModel.rawValue.capitalized)"
+        case .codex: codexModel.isEmpty ? "Codex" : codexModel
         case .ollama: ollamaModel.isEmpty ? "Ollama" : ollamaModel
         case .gemma: "Gemma"
         }
@@ -130,6 +135,7 @@ final class AppSettings {
         if usesBuiltIn(correction) { return try await builtIn.correct(correction.text) }
         return switch provider {
         case .claude: try await correction.run(with: ClaudeEngine(model: claudeModel))
+        case .codex: try await correction.run(with: CodexEngine(model: codexModel))
         case .ollama: try await correction.run(with: OllamaEngine(model: ollamaModel))
         case .gemma: try await correction.run(with: gemma)
         }

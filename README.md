@@ -6,8 +6,8 @@ A menu bar app for macOS that corrects the text you select. Select text in any a
 - **Presets:** Fix errors, Friendly, Professional.
 - **Popup (optional):** review the result, switch the preset, regenerate, copy or replace.
 - **Built-in correction:** Fix errors works offline for Russian, nothing to install.
-- **Models for new tones and other languages:** Claude through your subscription, any Ollama model
-  on this Mac, or Gemma, which AiCheck downloads itself (3.1 GB, free, offline).
+- **Models for new tones and other languages:** Claude or Codex through your subscription, any Ollama
+  model on this Mac, or Gemma, which AiCheck downloads itself (3.1 GB, free, offline).
 - **Wrong keyboard layout (optional):** notices "ghbdtn" typed instead of "привет" and plays a sound, or fixes the
   word and switches the layout as you type.
 - **Undo:** press the shortcut twice quickly to get the original text back.
@@ -17,6 +17,7 @@ A menu bar app for macOS that corrects the text you select. Select text in any a
 - macOS 26 or later on a Mac with Apple silicon.
 - For Claude: [Claude Code](https://claude.com/claude-code), signed in with a Claude subscription
   (AiCheck Settings has a Sign In button).
+- For Codex: the [Codex CLI](https://developers.openai.com/codex/cli), signed in with ChatGPT.
 - For Gemma: nothing but the download from AiCheck Settings, and about 3.5 GB of free memory.
 - For Ollama: [Ollama](https://ollama.com) running, with at least one model installed.
 
@@ -38,6 +39,7 @@ It needs this to press ⌘C and ⌘V for you.
 ```sh
 scripts/test.sh                                          # unit tests
 AICHECK_LIVE=claude scripts/test.sh --filter Live        # asks real models
+AICHECK_LIVE=codex scripts/test.sh --filter Live
 AICHECK_LIVE=qwen3.5:4b-mlx scripts/test.sh --filter Live
 AICHECK_GEMMA=path/to/model.gguf scripts/test.sh --filter Gemma
 ```
