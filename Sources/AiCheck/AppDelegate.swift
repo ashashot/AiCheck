@@ -83,6 +83,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(withTitle: "AI model: \(settings.modelName)", action: nil, keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        if Support.donationURL != nil {
+            menu.addItem(withTitle: "Support AiCheck", action: #selector(openDonationPage), keyEquivalent: "")
+        }
         menu.addItem(withTitle: "Quit AiCheck", action: #selector(NSApplication.terminate), keyEquivalent: "q")
     }
 
@@ -97,6 +100,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func togglePopup() {
         settings.showsPopup.toggle()
+    }
+
+    @objc private func openDonationPage() {
+        Support.openDonationPage()
     }
 
     // MARK: Windows

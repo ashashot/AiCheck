@@ -83,3 +83,12 @@ get mixed up with it.
 Passwords in secure fields never reach the app.
 **Alternatives:** a language model — too slow for every key press; own letter statistics — data to ship for each
 language, while the system dictionaries cover every language macOS checks.
+
+## 12. Donations: one quiet request, nothing sent (2026-12-30)
+AiCheck is to be open source and live on donations through a Stripe Payment Link. The app asks once, after 10 corrections
+that stayed in the text (`SupportPrompt.threshold`; an undone one is taken back), never on the first launch, in the corner
+of the screen and without taking the keyboard. Showing it counts as asking, so ignoring it is an answer too.
+The counter is in UserDefaults and is never sent. The link is `AiCheckDonationURL` in `Resources/Info.plist`; while it is
+empty, the app shows nothing about donations, so nobody is sent to a page that doesn't exist.
+**Alternatives:** paid features or a request at launch — ruled out by the owner; a counter on a server — would mean
+collecting data about users.

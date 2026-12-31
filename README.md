@@ -58,3 +58,15 @@ AICHECK_GEMMA=path/to/model.gguf scripts/test.sh --filter Gemma
 - Undo uses the app's own ⌘Z. If you typed after the correction, the original goes to the clipboard instead.
 - Password fields and apps that block copying can't be corrected.
 - Small local models miss some errors that Claude catches.
+
+## Why it is open
+
+AiCheck reads the text you select and, if you turn on the layout help, the keys you type. You shouldn't have to take
+anyone's word for what happens to them, so the code is open: read it, build it yourself, change it.
+AiCheck collects no data about you. The number of corrections it keeps to decide when to ask for support
+never leaves your Mac.
+
+## Support
+
+AiCheck is free, and nothing in it is locked behind a payment. If it saves you time, you can support its development:
+choose Support AiCheck in the menu bar menu or in Settings.

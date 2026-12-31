@@ -44,6 +44,7 @@ final class CorrectionController {
     private let popup = PopupController()
     private let hud = HUD()
     private let edits = EditMonitor()
+    private let supportPrompt: SupportPromptController
     private var work: Task<Void, Never>?
     private var lastPress: ContinuousClock.Instant?
     private var lastReplacement: Replacement?
@@ -54,6 +55,7 @@ final class CorrectionController {
         self.settings = settings
         self.layoutMonitor = layoutMonitor
         self.openSettings = openSettings
+        supportPrompt = SupportPromptController(settings: settings)
     }
 
     /// One press corrects the selection, two quick ones undo the last correction.
@@ -73,6 +75,7 @@ final class CorrectionController {
         let started = work
         started?.cancel()
         popup.close()
+        supportPrompt.hide()
         work = Task {
             // What the first press began may still be holding the clipboard.
             await started?.value
@@ -93,6 +96,7 @@ final class CorrectionController {
                 return
             }
             lastReplacement = nil
+            settings.corrections = max(0, settings.corrections - 1)
             // After more typing ⌘Z would take back the typing, not the correction.
             if !edits.hasEdits, await selection.undo(in: last.app) {
                 hud.show("Correction undone", symbol: "arrow.uturn.backward", for: .seconds(1.5))
@@ -110,6 +114,7 @@ final class CorrectionController {
         work?.cancel()
         hud.hide()
         popup.close()
+        supportPrompt.hide()
 
         let app = NSWorkspace.shared.frontmostApplication
         work = Task {
@@ -166,6 +171,8 @@ final class CorrectionController {
         layoutMonitor.forgetFix()
         if await selection.replaceSelection(with: text, in: session.app) {
             lastReplacement = Replacement(original: session.original, app: session.app)
+            settings.corrections += 1
+            supportPrompt.showIfDue()
         } else {
             hud.show("Copied. Press ⌘V to paste", symbol: "doc.on.clipboard", for: .seconds(3))
         }

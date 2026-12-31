@@ -67,6 +67,11 @@ final class AppSettings {
     /// Words whose fix the user took back.
     var layoutExceptions: Set<String> { didSet { defaults.set(layoutExceptions.sorted(), forKey: "layoutExceptions") } }
 
+    /// Corrections that stayed in the user's text. Only decides when to show the support prompt; never sent anywhere.
+    var corrections: Int { didSet { defaults.set(corrections, forKey: "corrections") } }
+    var wasSupportPromptShown: Bool { didSet { defaults.set(wasSupportPromptShown, forKey: "wasSupportPromptShown") } }
+    @ObservationIgnored let isFirstLaunch: Bool
+
     /// A changed command or password in a terminal can do harm.
     private static let terminals = [
         "com.apple.Terminal", "com.googlecode.iterm2", "com.mitchellh.ghostty", "net.kovidgoyal.kitty", "org.alacritty",
@@ -86,6 +91,9 @@ final class AppSettings {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        isFirstLaunch = defaults.string(forKey: "provider") == nil
+        corrections = defaults.integer(forKey: "corrections")
+        wasSupportPromptShown = defaults.bool(forKey: "wasSupportPromptShown")
         fixEngine = defaults.string(forKey: "fixEngine").flatMap(FixEngine.init) ?? .builtIn
         provider = defaults.string(forKey: "provider").flatMap(Provider.init) ?? .claude
         claudeModel = defaults.string(forKey: "claudeModel").flatMap(ClaudeEngine.Model.init) ?? .haiku

@@ -18,6 +18,7 @@ struct SettingsView: View {
             PresetSection(settings: settings)
             FixSection(settings: settings)
             ModelSection(settings: settings, models: models)
+            if Support.donationURL != nil { SupportSection() }
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
@@ -43,6 +44,19 @@ private struct AccessSection: View {
             } label: {
                 Label("Permission needed", systemImage: "exclamationmark.triangle.fill")
                 Text("AiCheck needs it to read and replace the text you select. Turn on AiCheck in System Settings → Privacy & Security → \(SelectionBridge.accessSectionName).")
+            }
+        }
+    }
+}
+
+private struct SupportSection: View {
+    var body: some View {
+        Section("Support") {
+            LabeledContent {
+                Button("Support AiCheck", action: Support.openDonationPage)
+            } label: {
+                Text("AiCheck is free and open source")
+                Text("If you like, you can support its development. This opens a Stripe page in your browser.")
             }
         }
     }
