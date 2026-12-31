@@ -68,6 +68,9 @@ anyone's word for what happens to them, so the code is open: read it, build it y
 AiCheck collects no data about you. The number of corrections it keeps to decide when to ask for support
 never leaves your Mac.
 
+The text you select goes only to the engine you choose. The built-in correction, Gemma and Ollama models run on your Mac
+(except the ones Ollama itself runs in its cloud). Claude and Codex send the text to Anthropic and OpenAI.
+
 ## Support
 
 AiCheck is free, and nothing in it is locked behind a payment. If it saves you time, you can support its development:
