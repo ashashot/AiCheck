@@ -1,0 +1,24 @@
+// The version is in one place for Xcode and for scripts/build-app.sh.
+#include "../version.env"
+MARKETING_VERSION = $(VERSION)
+CURRENT_PROJECT_VERSION = $(BUILD)
+
+PRODUCT_BUNDLE_IDENTIFIER = com.ashotmirzoian.aicheck
+INFOPLIST_FILE = Resources/Info.plist
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_KEY_CFBundleDisplayName = AiCheck
+
+ARCHS = arm64
+SWIFT_VERSION = 6.0
+SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor
+SWIFT_APPROACHABLE_CONCURRENCY = YES
+
+CODE_SIGN_STYLE = Automatic
+ENABLE_HARDENED_RUNTIME = YES
+// AiCheck presses keys in other apps, which the sandbox forbids.
+ENABLE_APP_SANDBOX = NO
+// The last build phase copies files from the project folder.
+ENABLE_USER_SCRIPT_SANDBOXING = NO
+
+// Your team, not committed: DEVELOPMENT_TEAM = XXXXXXXXXX
+#include? "Local.xcconfig"

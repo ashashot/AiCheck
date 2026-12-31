@@ -10,23 +10,14 @@ source version.env
 scripts/fetch-engines.sh
 scripts/fetch-models.sh
 
-swift build -c release --product AiCheck
-binary="$(swift build -c release --show-bin-path)/AiCheck"
+swift build -c release --product AiCheckBinary
+binary="$(swift build -c release --show-bin-path)/AiCheckBinary"
 
 app=build/AiCheck.app
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
 cp "$binary" "$app/Contents/MacOS/AiCheck"
 cp Vendor/onnxruntime.xcframework/macos-arm64/libonnxruntime.1.dylib "$app/Contents/Frameworks/"
-mkdir -p "$app/Contents/Helpers/llama" "$app/Contents/Resources/Licenses"
-cp Vendor/llama/{llama-server,*.dylib} "$app/Contents/Helpers/llama/"
-cp Vendor/llama/LICENSE "$app/Contents/Resources/Licenses/llama.cpp.txt"
-cp Vendor/onnxruntime.xcframework/LICENSE "$app/Contents/Resources/Licenses/ONNX Runtime.txt"
-cp Vendor/onnxruntime.xcframework/ThirdPartyNotices.txt "$app/Contents/Resources/Licenses/ONNX Runtime notices.txt"
-cp Resources/Licenses/* "$app/Contents/Resources/Licenses/"
-cp LICENSE "$app/Contents/Resources/Licenses/AiCheck.txt"
-cp NOTICE "$app/Contents/Resources/Licenses/AiCheck notice.txt"
-cp -R Models "$app/Contents/Resources/Models"
 cp Resources/AppIcon.icns "$app/Contents/Resources/"
 cp Resources/Info.plist "$app/Contents/Info.plist"
 plutil -replace CFBundleShortVersionString -string "$VERSION" "$app/Contents/Info.plist"
@@ -34,12 +25,14 @@ plutil -replace CFBundleVersion -string "$BUILD" "$app/Contents/Info.plist"
 
 certificate="${AICHECK_CERTIFICATE:-Apple Development}"
 identity="$(security find-identity -v -p codesigning | awk -v kind="$certificate" 'index($0, "\"" kind) {print $2; exit}')"
-# The hardened runtime loads only libraries signed by the same team, which an ad-hoc signature can't prove.
 options=(--force --sign "${identity:--}")
 [[ -n "$identity" ]] && options+=(--options runtime)
-# Notarization requires a timestamp from Apple, which needs the network.
-[[ -n "$identity" && "$certificate" == "Developer ID"* ]] && options+=(--timestamp)
-codesign "${options[@]}" "$app/Contents/Frameworks/"*.dylib "$app/Contents/Helpers/llama/"*
+if [[ -n "$identity" && "$certificate" == "Developer ID"* ]]; then
+  options+=(--timestamp)
+  export AICHECK_TIMESTAMP=1
+fi
+scripts/copy-into-app.sh "$app" "$identity"
+codesign "${options[@]}" "$app/Contents/Frameworks/"*.dylib
 codesign "${options[@]}" "$app"
 codesign --verify --deep --strict "$app"
 echo "Built $app $VERSION ($BUILD)"

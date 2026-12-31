@@ -30,6 +30,9 @@ scripts/build-app.sh      # builds build/AiCheck.app
 open build/AiCheck.app
 ```
 
+Or in Xcode 27: run `scripts/fetch-engines.sh` and `scripts/fetch-models.sh` once, put
+`DEVELOPMENT_TEAM = <your team ID>` into `Config/Local.xcconfig`, and open `AiCheck.xcodeproj`.
+
 On first launch allow AiCheck in System Settings → Privacy & Security → System & App Protection Override
 (called Accessibility before macOS 27.3).
 It needs this to press ⌘C and ⌘V for you.

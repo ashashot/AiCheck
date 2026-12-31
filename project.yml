@@ -1,0 +1,39 @@
+# Source of AiCheck.xcodeproj. After a change here run: xcodegen
+name: AiCheck
+options:
+  bundleIdPrefix: com.ashotmirzoian
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/AiCheck.xcconfig
+  Release: Config/AiCheck.xcconfig
+packages:
+  AiCheckPackage:
+    path: .
+targets:
+  AiCheck:
+    type: application
+    platform: macOS
+    sources:
+      - Sources/AiCheck
+      - path: Resources/AppIcon.icns
+        buildPhase: resources
+    dependencies:
+      - package: AiCheckPackage
+        product: AiCheckCore
+      - package: AiCheckPackage
+        product: AiCheckOffline
+    postBuildScripts:
+      - name: Copy models, helpers and licenses
+        script: '"$SRCROOT/scripts/copy-into-app.sh" "$TARGET_BUILD_DIR/$WRAPPER_NAME" "$EXPANDED_CODE_SIGN_IDENTITY"'
+        basedOnDependencyAnalysis: false
+schemes:
+  AiCheck:
+    build:
+      targets:
+        AiCheck: all
+    run:
+      config: Debug
+    archive:
+      config: Release

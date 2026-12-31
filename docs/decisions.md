@@ -105,3 +105,9 @@ apps that use a ChatGPT plan, but we found nothing official about apps that call
 
 ## 14. Apache License 2.0 (2026-12-30)
 Chosen by the owner. **Why:** as free as MIT, plus an explicit patent grant. Compatible with everything the app contains.
+
+## 15. An Xcode project next to SwiftPM (2026-12-30)
+The owner distributes from Xcode: Archive → Distribute App → Direct Distribution signs with Developer ID and notarizes
+without a separate certificate or password setup. The core and the offline models stay in the Swift package, which the
+project uses, so there is one copy of the code. The project is generated from `project.yml`, but committed so that it opens
+without XcodeGen. `scripts/release.sh` does the same from the command line.

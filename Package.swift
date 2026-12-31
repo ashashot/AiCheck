@@ -4,6 +4,13 @@ import PackageDescription
 let package = Package(
     name: "AiCheck",
     platforms: [.macOS(.v26)],
+    // For AiCheck.xcodeproj, which builds the app from the same sources.
+    products: [
+        .library(name: "AiCheckCore", targets: ["AiCheckCore"]),
+        .library(name: "AiCheckOffline", targets: ["AiCheckOffline"]),
+        // Named differently from the Xcode scheme "AiCheck". Used by scripts/build-app.sh.
+        .executable(name: "AiCheckBinary", targets: ["AiCheck"]),
+    ],
     targets: [
         // Presets, prompts and engines. No UI, so everything here is unit-testable.
         .target(

@@ -10,3 +10,4 @@ dist/
 .env.*
 Vendor/
 Models/
+Config/Local.xcconfig
